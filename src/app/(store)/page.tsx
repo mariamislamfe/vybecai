@@ -4,13 +4,13 @@ import CategoryIndex from "@/components/store/CategoryIndex";
 import Hero from "@/components/store/Hero";
 import Rack from "@/components/store/Rack";
 import { Spark } from "@/components/store/Icons";
-import { getActiveBrands, getHomeCategories, getRackGroups } from "@/lib/catalog";
+import { getActiveBrands, getHomeCategories } from "@/lib/catalog";
 import { getUpcomingLaunch } from "@/lib/settings";
 
 const COUNT = ["", "One", "Two", "Three", "Four", "Five", "Six"];
 
 export default async function Home() {
-  const [categories, brands, countdown, rack] = await Promise.all([getHomeCategories(), getActiveBrands(), getUpcomingLaunch(), getRackGroups()]);
+  const [categories, brands, countdown] = await Promise.all([getHomeCategories(), getActiveBrands(), getUpcomingLaunch()]);
   const names = categories.map((c) => c.name.toLowerCase());
   const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names.at(-1)}` : (names[0] ?? "");
 
@@ -42,27 +42,20 @@ export default async function Home() {
         )}
       </section>
 
-      {/* the rack: every category's divider and a few of its pieces */}
-      {rack.length > 0 && (
+      {/* the same categories, each on a hanger on the rail */}
+      {categories.length > 0 && (
         <section className="pt-24 md:pt-32" aria-labelledby="rack-title">
           <div className="wrap mb-8 flex flex-wrap items-end justify-between gap-6 md:mb-10">
             <div>
               <p className="eyebrow flex items-center gap-2 text-muted"><Spark className="size-2.5 text-pink-deep" /> On the rack</p>
-              <h2 id="rack-title" className="display mt-4 text-[clamp(30px,5vw,68px)]">Pull something<br />off the rail.</h2>
+              <h2 id="rack-title" className="display mt-4 text-[clamp(30px,5vw,68px)]">Every world,<br />on one rail.</h2>
             </div>
             <p className="max-w-sm text-sm leading-relaxed text-muted">
-              <span className="hidden md:inline">Move along the rail to bring a piece forward.</span>
-              <span className="md:hidden">Swipe along the rail to bring a piece forward.</span> Tap it to open it, or a round divider to see the whole category.
+              <span className="hidden md:inline">Move along the rail to bring a category forward,</span>
+              <span className="md:hidden">Swipe along the rail to bring a category forward,</span> then tap it to see its brands.
             </p>
           </div>
-          <Rack
-            groups={rack.map((g) => ({
-              slug: g.slug,
-              name: g.name,
-              brands: g.brands,
-              items: g.items.map((p) => ({ slug: p.slug, name: p.name, price: p.price, fromPrice: p.fromPrice, image: p.image!, brand: { name: p.brand.name, accent: p.brand.accent } })),
-            }))}
-          />
+          <Rack items={categories.map((c) => ({ slug: c.slug, name: c.name, tagline: c.tagline, image: c.image, brands: c.brands.map((b) => ({ name: b.name, logo: b.logo })) }))} />
         </section>
       )}
 

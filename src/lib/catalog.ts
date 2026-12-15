@@ -102,31 +102,6 @@ export async function getHomeCategories() {
   );
 }
 
-export type RackGroup = { slug: string; name: string; brands: string[]; items: ProductCard[] };
-
-/** The home-page rack: each category's divider followed by a few of its pieces
- *  (in stock and with a photo), mixed across that category's brands. */
-export async function getRackGroups(perCategory = 7): Promise<RackGroup[]> {
-  const nav = await getNavCategories();
-  if (!nav.length) return [];
-  const cats = await db.query.categories.findMany({ where: inArray(categories.slug, nav.map((c) => c.slug)), columns: { id: true, slug: true } });
-  const groups = await Promise.all(
-    nav.map(async (n) => {
-      const id = cats.find((c) => c.slug === n.slug)!.id;
-      const all = (await cards(and(eq(products.categoryId, id), eq(products.active, true)), { limit: 40, order: "featured" }))
-        .filter((p) => p.image && p.inStock);
-      // take turns between brands so one label doesn't fill the rail
-      const byBrand = new Map<string, ProductCard[]>();
-      for (const p of all) byBrand.set(p.brand.slug, [...(byBrand.get(p.brand.slug) ?? []), p]);
-      const items: ProductCard[] = [];
-      for (let i = 0; items.length < perCategory && [...byBrand.values()].some((l) => l[i]); i++)
-        for (const l of byBrand.values()) if (l[i] && items.length < perCategory) items.push(l[i]);
-      return { slug: n.slug, name: n.name, brands: n.brands.map((b) => b.name), items };
-    }),
-  );
-  return groups.filter((g) => g.items.length);
-}
-
 export async function getCategoryWithBrands(slug: string) {
   const cat = await db.query.categories.findFirst({ where: and(eq(categories.slug, slug), eq(categories.active, true)) });
   if (!cat) return null;

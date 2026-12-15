@@ -3,7 +3,6 @@
 
 .rk-stage {
   position: relative;
-  height: 280px; /* hanger + card + room for the sway; matches pieceWidth() */
   perspective: 1100px;
   perspective-origin: 50% 30%;
   touch-action: pan-y;
@@ -12,8 +11,8 @@
   overflow: hidden;
   overflow: clip;
 }
-@media (min-width: 640px) { .rk-stage { height: 349px; perspective: 1400px; } }
-@media (min-width: 1100px) { .rk-stage { height: 406px; perspective: 1700px; } }
+@media (min-width: 640px) { .rk-stage { perspective: 1400px; } }
+@media (min-width: 1100px) { .rk-stage { perspective: 1700px; } }
 
 /* the rail, with a soft highlight like brushed steel, and its two wall brackets */
 .rk-rail {
@@ -85,63 +84,40 @@
   transition: opacity 0.6s ease;
   pointer-events: none;
 }
-/* a small swing tag in the brand's colour */
-.rk-tag {
+/* the category's name printed on the card, like a garment label */
+.rk-veil {
   position: absolute;
-  top: 10px;
-  inset-inline-end: 10px;
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.9);
+  inset: 0;
+  background: linear-gradient(180deg, rgb(36 34 15 / 0) 45%, rgb(36 34 15 / 0.72) 100%);
+  pointer-events: none;
 }
+.rk-num {
+  position: absolute;
+  top: 12px;
+  inset-inline-start: 14px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  color: var(--color-ink);
+  background: rgb(255 255 255 / 0.85);
+  border-radius: 999px;
+  padding: 4px 9px;
+}
+.rk-name {
+  position: absolute;
+  inset-inline: 14px;
+  bottom: 14px;
+  font-family: var(--font-display);
+  font-size: clamp(20px, calc(var(--rk-w) * 0.15), 44px);
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.rk-piece.is-front .rk-name { color: var(--color-white); text-shadow: 0 2px 18px rgb(0 0 0 / 0.25); }
 .rk-piece.is-front .rk-card { box-shadow: 0 30px 50px -24px rgb(33 31 18 / 0.55); }
 .rk-piece:focus-visible .rk-card { box-shadow: 0 0 0 3px var(--color-pink, #f675b4), 0 30px 50px -24px rgb(33 31 18 / 0.55); }
-
-/* the round size divider, rail passing through its hole */
-.rk-divider { top: calc(var(--rk-rail-y) - 12px); }
-.rk-disc {
-  position: relative;
-  display: flex;
-  width: 100%;
-  height: 100%;
-  aspect-ratio: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  padding-top: 18%;
-  border-radius: 999px;
-  background: var(--color-ink, #211f12);
-  color: #fff;
-  text-align: center;
-  box-shadow: 0 14px 26px -14px rgb(33 31 18 / 0.6);
-  transition: background-color 0.4s ease;
-}
-.rk-hole {
-  position: absolute;
-  top: 6px;
-  left: 50%;
-  width: 16px;
-  height: 16px;
-  margin-left: -8px;
-  border-radius: 999px;
-  background: var(--color-white);
-  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.35);
-}
-.rk-disc-n { font-size: 9px; font-weight: 600; letter-spacing: 0.2em; opacity: 0.7; }
-.rk-disc-name {
-  max-width: 86%;
-  overflow-wrap: anywhere;
-  font-family: var(--font-display);
-  font-size: clamp(11px, calc(var(--rk-w) * 0.085), 19px);
-  line-height: 1;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.rk-divider.is-front .rk-disc,
-.rk-divider:hover .rk-disc { background: var(--color-pink-deep, #e0479a); }
-.rk-divider:focus-visible .rk-disc { box-shadow: 0 0 0 3px var(--color-pink, #f675b4); }
 
 /* what's in front, under the rail */
 .rk-caption { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
