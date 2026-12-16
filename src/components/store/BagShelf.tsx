@@ -40,6 +40,7 @@ export default function BagShelf({ items }: { items: BagCategory[] }) {
   if (!items.length) return null;
 
   return (
+    <div className="bg-wrap">
     <ul ref={root} className="bg-row" aria-label="Categories" style={{ ["--n" as string]: items.length }}>
       {items.map((c, i) => {
         const look = lookFor(c.slug, i, c.color);
@@ -99,7 +100,7 @@ export default function BagShelf({ items }: { items: BagCategory[] }) {
                 <span className="bg-kicker" aria-hidden="true">Category {String(i + 1).padStart(2, "0")}</span>
                 <span className="bg-name" aria-hidden="true">{c.name}</span>
                 <span className="bg-count" aria-hidden="true">
-                  {n} brand{n === 1 ? "" : "s"} inside <ArrowIcon className="size-3" />
+                  {n} brand{n === 1 ? "" : "s"}<span className="bg-count-word">&nbsp;inside</span> <ArrowIcon className="size-3" />
                 </span>
               </Link>
             </div>
@@ -108,5 +109,6 @@ export default function BagShelf({ items }: { items: BagCategory[] }) {
         );
       })}
     </ul>
+    </div>
   );
 }

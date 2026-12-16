@@ -16,17 +16,43 @@ export default async function Home() {
     <>
       <Hero countdown={countdown} />
 
-      {/* the categories: one VYBECAI bag each, with its brands inside */}
-      {/* heading and bags share one screen: no scrolling past the words to find the bags */}
-      <section
-        id="categories"
-        className="wrap grid grid-cols-1 content-center gap-7 pt-10 pb-4 md:min-h-[calc(100svh-88px)] md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:items-center md:gap-10 md:py-10"
-        aria-labelledby="cat-title"
-      >
-        <div>
-          <p className="eyebrow flex items-center gap-2 text-muted"><Spark className="size-2.5 text-pink-deep" /> Shop by category</p>
-          <h2 id="cat-title" className="display mt-3 text-[30px] [overflow-wrap:normal] md:mt-5 md:text-[clamp(30px,4vw,64px)]">Pick a category.<br />Every brand inside.</h2>
-          <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted md:mt-6">
+      {/* the brands, logos only, straight after the hero */}
+      {brands.length > 0 && (
+        <section id="brands" className="scroll-mt-20" aria-labelledby="brands-title">
+          <h2 id="brands-title" className="sr-only">The brands</h2>
+          <div className="group relative overflow-hidden border-y border-line py-8 [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
+            <ul className="flex w-max animate-[marquee_40s_linear_infinite] items-center gap-16 pe-16 md:gap-24 md:pe-24 group-hover:[animation-play-state:paused] motion-reduce:animate-none">
+              {[...brands, ...brands].map((b, i) => (
+                <li key={`${b.id}-${i}`} aria-hidden={i >= brands.length}>
+                  <Link
+                    href={`/b/${b.slug}`}
+                    tabIndex={i >= brands.length ? -1 : 0}
+                    aria-label={b.name}
+                    title={b.name}
+                    className="flex h-16 items-center opacity-75 grayscale transition duration-300 hover:opacity-100 hover:grayscale-0"
+                  >
+                    {b.logo ? (
+                      <Image src={b.logo} alt="" width={144} height={64} className="h-14 w-36 object-contain" />
+                    ) : (
+                      // no logo uploaded yet: the name stands in, so the brand isn't invisible
+                      <span className="text-lg font-semibold whitespace-nowrap" style={{ fontStretch: "112%" }}>{b.name}</span>
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {/* the heading, then the bags right under it: as more categories are added, the bags get smaller to share the row */}
+      <section id="categories" className="wrap pt-14 md:pt-20" aria-labelledby="cat-title">
+        <div className="mb-2 flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
+          <div>
+            <p className="eyebrow flex items-center gap-2 text-muted"><Spark className="size-2.5 text-pink-deep" /> Shop by category</p>
+            <h2 id="cat-title" className="display mt-3 text-[clamp(30px,5vw,72px)] [overflow-wrap:normal] md:mt-4">Pick a category.<br />Every brand inside.</h2>
+          </div>
+          <p className="max-w-sm text-sm leading-relaxed text-muted">
             Each bag is a category.{" "}
             <span className="hidden md:inline">Hover one to see the brands inside, then pick a brand, or open the bag to see them all. </span>
             <span className="md:hidden">Tap a brand, or the bag to see them all. </span>
@@ -61,35 +87,6 @@ export default async function Home() {
           ))}
         </ol>
       </section>
-
-      {/* Brands */}
-      {brands.length > 0 && (
-        <section className="pt-24 md:pt-32" aria-labelledby="brands-title">
-          <h2 id="brands-title" className="sr-only">The brands</h2>
-          <div className="group relative overflow-hidden border-y border-line py-8 [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
-            <ul className="flex w-max animate-[marquee_40s_linear_infinite] items-center gap-16 pe-16 md:gap-24 md:pe-24 group-hover:[animation-play-state:paused] motion-reduce:animate-none">
-              {[...brands, ...brands].map((b, i) => (
-                <li key={`${b.id}-${i}`} aria-hidden={i >= brands.length}>
-                  <Link
-                    href={`/b/${b.slug}`}
-                    tabIndex={i >= brands.length ? -1 : 0}
-                    aria-label={b.name}
-                    title={b.name}
-                    className="flex h-16 items-center opacity-75 grayscale transition duration-300 hover:opacity-100 hover:grayscale-0"
-                  >
-                    {b.logo ? (
-                      <Image src={b.logo} alt="" width={144} height={64} className="h-14 w-36 object-contain" />
-                    ) : (
-                      // no logo uploaded yet: the name stands in, so the brand isn't invisible
-                      <span className="text-lg font-semibold whitespace-nowrap" style={{ fontStretch: "112%" }}>{b.name}</span>
-                    )}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      )}
     </>
   );
 }

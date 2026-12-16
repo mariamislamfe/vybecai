@@ -162,3 +162,16 @@
     transform: translateY(-6px);
   }
 }
+
+/* the size finder rising as a sheet from the bottom (a soft fade on wider screens) */
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog[open] {
+    animation: none !important;
+  }
+}

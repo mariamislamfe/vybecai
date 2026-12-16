@@ -4,37 +4,34 @@
  *   --bw front width · --sw side (gusset) width · --lift how far the back edges sit higher
  *   --top where the front face starts · --fh front height
  */
+/* registered as lengths, so the size is worked out once on the shelf (against its width) and handed down as pixels */
+@property --bw { syntax: "<length>"; inherits: true; initial-value: 160px; }
+@property --gap { syntax: "<length>"; inherits: true; initial-value: 24px; }
+/* the shelf measures its own width (cqw), so the bags size to fit the row, whatever the screen */
+.bg-wrap { container-type: inline-size; }
 .bg-row {
-  /* phones: two bags side by side, even at 360px */
-  --bw: clamp(112px, 36vw, 170px);
+  /* how many bags share a row: all of them (up to 7) from tablets up, up to 3 on a phone */
+  --per: min(var(--n, 2), 3);
+  --gap: clamp(10px, calc(12cqw / var(--per)), 64px);
+  /* each bag (front + side = 1.17 × front) gets an equal share of the row, never bigger than 220px */
+  --bw: clamp(72px, calc((100cqw - (var(--per) - 1) * var(--gap)) / (var(--per) * 1.17) - 1px), 220px);
   --sw: calc(var(--bw) * 0.17);
   --lift: calc(var(--bw) * 0.055);
-  --top: calc(var(--bw) * 0.78);
+  --top: calc(var(--bw) * 0.64);
   --fh: calc(var(--bw) * 1.1);
-  --gap: clamp(12px, 4vw, 40px);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 40px var(--gap);
+  gap: 28px var(--gap);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-/* beside the heading (tablet and up): the bags share their half of the screen, so they size by how many there are */
 @media (min-width: 768px) {
-  .bg-row {
-    --bw: clamp(108px, calc(44vw / (var(--n, 2) + 0.6)), 250px);
-    --gap: clamp(16px, calc(12vw / var(--n, 2)), 88px);
-    justify-content: center;
-  }
-}
-@media (min-width: 1024px) {
-  .bg-row {
-    --bw: clamp(108px, calc(46vw / (var(--n, 2) + 0.6)), 260px);
-    --gap: clamp(16px, calc(10vw / var(--n, 2)), 80px);
-  }
+  .bg-row { --per: min(var(--n, 2), 7); }
 }
 .bg-unit {
+  container: bag / inline-size;
   position: relative;
   width: calc(var(--bw) + var(--sw));
   padding-bottom: 22px;
@@ -272,4 +269,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .bg-bag, .bg-tag, .bg-handle, .bg-shadow, .bg-count { transition: none; }
+}
+
+/* small bags (many categories, or a phone): keep the name and the count, drop the small print */
+@container bag (max-width: 140px) {
+  .bg-kicker { display: none; }
+  .bg-count-word { display: none; }
+  .bg-count { white-space: nowrap; }
 }

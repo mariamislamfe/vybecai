@@ -1,12 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import type { SizeGuide } from "@/db/schema";
 import { egp } from "@/lib/format";
 import { trackAddToCart } from "@/lib/pixels-client";
 import { useCart } from "./CartProvider";
 import { useOption } from "./ProductOptions";
+import SizeFinder, { confidence, loadSaved, recommend } from "./SizeFinder";
+
+const LETTER_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "2XL", "3XL", "4XL"];
+/* saved size answers on this device, read without a server/client mismatch */
+const savedSize = {
+  subscribe: (cb: () => void) => {
+    window.addEventListener("vybe-size", cb);
+    window.addEventListener("storage", cb);
+    return () => {
+      window.removeEventListener("vybe-size", cb);
+      window.removeEventListener("storage", cb);
+    };
+  },
+  get: () => localStorage.getItem("vybe.size"),
+  server: () => null,
+};
 
 type Variant = { id: string; name: string; option2: string | null; price: number; stock: number };
 
@@ -57,7 +73,18 @@ export default function AddToBag({
   const [qty, setQty] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [added, setAdded] = useState(false);
-  const [guide, setGuide] = useState<"chart" | "fit" | null>(null);
+  const [finder, setFinder] = useState<"find" | "chart" | null>(null);
+  const savedRaw = useSyncExternalStore(savedSize.subscribe, savedSize.get, savedSize.server);
+
+  // sizes smallest first: the brand's chart order, else S/M/L order, else as listed
+  const sizes = [...values2].sort((x, y) => {
+    const g = sizeGuide?.rows.map((r) => r.size.toUpperCase()) ?? [];
+    const gx = g.indexOf(x.toUpperCase()), gy = g.indexOf(y.toUpperCase());
+    if (gx >= 0 && gy >= 0) return gx - gy;
+    const lx = LETTER_ORDER.indexOf(x.toUpperCase()), ly = LETTER_ORDER.indexOf(y.toUpperCase());
+    return lx >= 0 && ly >= 0 ? lx - ly : 0;
+  });
+  const savedFit = savedRaw && sizes.length > 1 ? (() => { const a = loadSaved(); return a ? recommend(a, sizes, sizeGuide, brand.name) : null; })() : null;
 
   const pick1 = ask1 ? o1 : values1[0];
   const pick2 = hasO2 ? (values2.length === 1 ? values2[0] : o2) : null;
@@ -217,19 +244,41 @@ export default function AddToBag({
                 })}
               </div>
 
-              {sizeGuide && sizeGuide.rows.length > 0 && (
-                <div className="mt-5">
-                  <div className="flex flex-wrap gap-2">
-                    <button type="button" aria-expanded={guide === "fit"} onClick={() => setGuide(guide === "fit" ? null : "fit")} className={`min-h-11 rounded-full border px-4 text-xs font-semibold tracking-[0.12em] uppercase ${guide === "fit" ? "border-ink" : "border-line"}`}>
-                      Find my size
+              {/* your saved size, worked out for this piece */}
+              {savedFit && (
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-paper px-4 py-3">
+                  <p className="text-sm">
+                    Your size here: <strong className="text-base" dir="ltr">{savedFit.size}</strong>{" "}
+                    <span className="text-muted">· {confidence(savedFit.sure).toLowerCase()}</span>
+                  </p>
+                  {stock2(savedFit.size) > 0 && pick2 !== savedFit.size && (
+                    <button type="button" onClick={() => choose2(savedFit.size)} className="btn btn-solid min-h-11 px-5 text-xs">
+                      Choose {savedFit.size}
                     </button>
-                    <button type="button" aria-expanded={guide === "chart"} onClick={() => setGuide(guide === "chart" ? null : "chart")} className={`min-h-11 rounded-full border px-4 text-xs font-semibold tracking-[0.12em] uppercase ${guide === "chart" ? "border-ink" : "border-line"}`}>
-                      Size chart
-                    </button>
-                  </div>
-                  {guide === "fit" && <FitFinder guide={sizeGuide} available={(sz) => stock2(sz) > 0} onPick={choose2} />}
-                  {guide === "chart" && <SizeChart guide={sizeGuide} />}
+                  )}
                 </div>
+              )}
+
+              <div className="mt-5 flex flex-wrap gap-2">
+                <button type="button" onClick={() => setFinder("find")} className="min-h-11 rounded-full border border-ink px-4 text-xs font-semibold tracking-[0.12em] uppercase transition-colors hover:bg-ink hover:text-white">
+                  {savedFit ? "Your size details" : "Find my size"}
+                </button>
+                {sizeGuide && sizeGuide.rows.length > 0 && (
+                  <button type="button" onClick={() => setFinder("chart")} className="min-h-11 rounded-full border border-line px-4 text-xs font-semibold tracking-[0.12em] uppercase hover:border-ink">
+                    Size chart
+                  </button>
+                )}
+              </div>
+              {finder && (
+                <SizeFinder
+                  tab={finder}
+                  onClose={() => setFinder(null)}
+                  sizes={sizes}
+                  guide={sizeGuide}
+                  brand={brand.name}
+                  available={(sz) => stock2(sz) > 0}
+                  onPick={choose2}
+                />
               )}
             </fieldset>
           )}
@@ -257,81 +306,6 @@ export default function AddToBag({
       )}
       <p role="alert" className="mt-3 min-h-5 text-sm text-bad">{error}</p>
       {inBag > 0 && !error && <p className="text-xs text-muted">{inBag} already in your bag.</p>}
-    </div>
-  );
-}
-
-function SizeChart({ guide }: { guide: SizeGuide }) {
-  return (
-    <div className="mt-4 animate-[peek-in_.4s_var(--ease-out-expo)]">
-      <div className="overflow-x-auto rounded-2xl border border-line">
-        <table className="w-full min-w-[280px] text-sm" dir="ltr">
-          <thead className="bg-paper text-start text-xs text-muted">
-            <tr>
-              <th scope="col" className="px-3 py-2.5 text-start font-semibold">Size</th>
-              {guide.fields.map((f) => <th key={f} scope="col" className="px-3 py-2.5 text-start font-semibold">{f}</th>)}
-              {guide.rows.some((r) => r.maxKg) && <th scope="col" className="px-3 py-2.5 text-start font-semibold">Weight</th>}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {guide.rows.map((r, i) => (
-              <tr key={r.size}>
-                <th scope="row" className="px-3 py-2.5 text-start font-semibold">{r.size}</th>
-                {r.values.map((v, k) => <td key={k} className="px-3 py-2.5 tabular-nums">{v}</td>)}
-                {guide.rows.some((x) => x.maxKg) && (
-                  <td className="px-3 py-2.5 tabular-nums text-muted">
-                    {r.maxKg ? `up to ${r.maxKg} kg` : guide.rows[i - 1]?.maxKg ? `over ${guide.rows[i - 1].maxKg} kg` : "—"}
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {guide.note && <p className="mt-2 text-xs text-muted">{guide.note}</p>}
-    </div>
-  );
-}
-
-/* "Find my size": the smallest size made for your weight, from the brand's own chart. */
-function FitFinder({ guide, available, onPick }: { guide: SizeGuide; available: (size: string) => boolean; onPick: (size: string) => void }) {
-  const [kg, setKg] = useState("");
-  const bands = guide.rows.filter((r) => r.maxKg !== null || r === guide.rows.at(-1));
-  if (!guide.rows.some((r) => r.maxKg)) return <p className="mt-4 text-sm text-muted">This brand hasn&apos;t given weight ranges. Use the size chart.</p>;
-  const w = Number(kg);
-  const valid = kg !== "" && w >= 30 && w <= 250;
-  const fit = valid ? (bands.find((r) => r.maxKg !== null && w <= r.maxKg) ?? guide.rows.at(-1)!) : null;
-  return (
-    <div className="mt-4 rounded-2xl bg-paper p-4 animate-[peek-in_.4s_var(--ease-out-expo)]">
-      <label htmlFor="fit-kg" className="text-sm font-semibold">Your weight?</label>
-      <div className="mt-2 flex items-center gap-2">
-        <input
-          id="fit-kg"
-          inputMode="numeric"
-          dir="ltr"
-          maxLength={3}
-          value={kg}
-          onChange={(e) => setKg(e.target.value.replace(/\D/g, ""))}
-          placeholder="75"
-          className="field w-24 text-start"
-        />
-        <span className="text-sm text-muted">kg</span>
-      </div>
-      {fit && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm">
-            We&apos;d go with <strong className="text-base">{fit.size}</strong>
-            {!available(fit.size) && <span className="text-muted"> (sold out in this colour)</span>}
-          </p>
-          {available(fit.size) && (
-            <button type="button" onClick={() => onPick(fit.size)} className="btn btn-solid min-h-11 px-5 text-xs">
-              Choose {fit.size}
-            </button>
-          )}
-        </div>
-      )}
-      {kg !== "" && !valid && <p className="mt-2 text-xs text-muted">Enter your weight in kilograms.</p>}
-      <p className="mt-2 text-xs text-muted">Based on {"the brand's"} size chart. Between two sizes? Size up for a looser fit.</p>
     </div>
   );
 }
