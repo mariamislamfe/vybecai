@@ -1,14 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
-import CategoryIndex from "@/components/store/CategoryIndex";
 import Hero from "@/components/store/Hero";
-import Rack from "@/components/store/Rack";
 import BagShelf from "@/components/store/BagShelf";
 import { Spark } from "@/components/store/Icons";
 import { getActiveBrands, getHomeCategories } from "@/lib/catalog";
 import { getUpcomingLaunch } from "@/lib/settings";
 
-const COUNT = ["", "One", "Two", "Three", "Four", "Five", "Six"];
 
 export default async function Home() {
   const [categories, brands, countdown] = await Promise.all([getHomeCategories(), getActiveBrands(), getUpcomingLaunch()]);
@@ -19,17 +16,18 @@ export default async function Home() {
     <>
       <Hero countdown={countdown} />
 
-      {/* the categories */}
+      {/* the categories: one VYBECAI bag each, with its brands inside */}
       <section id="categories" className="wrap scroll-mt-20 pt-20 md:pt-28" aria-labelledby="cat-title">
-        <div className="mb-12 flex flex-wrap items-end justify-between gap-6 md:mb-16">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-6 md:mb-10">
           <div>
             <p className="eyebrow flex items-center gap-2 text-muted"><Spark className="size-2.5 text-pink-deep" /> Shop by category</p>
-            <h2 id="cat-title" className="display mt-4 text-[clamp(32px,6vw,84px)]">
-              {COUNT[categories.length] ?? "Every"} world{categories.length === 1 ? "" : "s"}.<br />One bag.
-            </h2>
+            <h2 id="cat-title" className="display mt-4 text-[clamp(32px,6vw,84px)]">Pick a category.<br />Every brand inside.</h2>
           </div>
           <p className="max-w-sm text-sm leading-relaxed text-muted">
-            Pick a category, choose a brand inside it, then come back for more. Everything lands in the same bag and checks out together.
+            Each bag is a category.{" "}
+            <span className="hidden md:inline">Hover one to see the brands inside, then pick a brand, or open the bag to see them all.</span>
+            <span className="md:hidden">Its brands come up as you scroll: tap a brand, or tap the bag to see them all.</span>{" "}
+            Everything lands in the same bag and checks out together.
           </p>
         </div>
 
@@ -39,44 +37,9 @@ export default async function Home() {
             <p className="mt-2 text-sm text-muted">Check back soon.</p>
           </div>
         ) : (
-          <CategoryIndex items={categories.map((c) => ({ slug: c.slug, name: c.name, tagline: c.tagline, image: c.image, brands: c.brands.map((b) => ({ name: b.name, logo: b.logo })) }))} />
+          <BagShelf items={categories.map((c) => ({ slug: c.slug, name: c.name, brands: c.brands.map((b) => ({ slug: b.slug, name: b.name, logo: b.logo })) }))} />
         )}
       </section>
-
-      {/* the same categories, each on a hanger on the rail */}
-      {categories.length > 0 && (
-        <section className="pt-24 md:pt-32" aria-labelledby="rack-title">
-          <div className="wrap mb-8 flex flex-wrap items-end justify-between gap-6 md:mb-10">
-            <div>
-              <p className="eyebrow flex items-center gap-2 text-muted"><Spark className="size-2.5 text-pink-deep" /> On the rack</p>
-              <h2 id="rack-title" className="display mt-4 text-[clamp(30px,5vw,68px)]">Every world,<br />on one rail.</h2>
-            </div>
-            <p className="max-w-sm text-sm leading-relaxed text-muted">
-              <span className="hidden md:inline">Brush the hangers with your mouse,</span>
-              <span className="md:hidden">Swipe along the rail,</span> then tap a category to see its brands.
-            </p>
-          </div>
-          <Rack items={categories.map((c) => ({ slug: c.slug, name: c.name, tagline: c.tagline, brands: c.brands.map((b) => ({ name: b.name })) }))} />
-        </section>
-      )}
-
-      {/* the same categories again, as VYBECAI shopping bags with their brands inside */}
-      {categories.length > 0 && (
-        <section className="wrap pt-24 md:pt-32" aria-labelledby="bags-title">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-6">
-            <div>
-              <p className="eyebrow flex items-center gap-2 text-muted"><Spark className="size-2.5 text-pink-deep" /> Shop by category</p>
-              <h2 id="bags-title" className="display mt-4 text-[clamp(30px,5vw,68px)]">Pick a category.<br />Every brand inside.</h2>
-            </div>
-            <p className="max-w-sm text-sm leading-relaxed text-muted">
-              Each bag is a category.{" "}
-              <span className="hidden md:inline">Hover one to see the brands inside, then pick a brand, or open the bag to see them all.</span>
-              <span className="md:hidden">Its brands come up as you scroll: tap a brand, or tap the bag to see them all.</span>
-            </p>
-          </div>
-          <BagShelf items={categories.map((c) => ({ slug: c.slug, name: c.name, brands: c.brands.map((b) => ({ slug: b.slug, name: b.name, logo: b.logo })) }))} />
-        </section>
-      )}
 
       {/* How it works */}
       <section className="wrap pt-24 md:pt-32" aria-labelledby="how-title">

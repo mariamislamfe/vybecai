@@ -92,14 +92,10 @@ export async function getHomeCategories() {
   const nav = await getNavCategories();
   if (!nav.length) return [];
   const cats = await db.query.categories.findMany({ where: inArray(categories.slug, nav.map((c) => c.slug)) });
-  return Promise.all(
-    nav.map(async (n) => {
-      const c = cats.find((x) => x.slug === n.slug)!;
-      // the category's own picture, else the first photo of its lead product
-      const [lead] = c.image ? [] : await cards(and(eq(products.categoryId, c.id), eq(products.active, true)), { limit: 1, order: "featured" });
-      return { id: c.id, slug: c.slug, name: c.name, tagline: c.tagline, image: c.image ?? lead?.image?.url ?? null, brands: n.brands };
-    }),
-  );
+  return nav.map((n) => {
+    const c = cats.find((x) => x.slug === n.slug)!;
+    return { id: c.id, slug: c.slug, name: c.name, tagline: c.tagline, brands: n.brands };
+  });
 }
 
 export async function getCategoryWithBrands(slug: string) {
