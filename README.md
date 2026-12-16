@@ -33,9 +33,23 @@ two processes must never open it at the same time.
 
 ## Go live
 
+Live now: **Vercel** (this repo, root folder) + **Neon** Postgres (project `vybecai`, US East — same
+region as Vercel's functions). Photos are stored in the database (`media` table), so no disk is needed.
+
+On Vercel → Settings → Environment Variables (Production), then redeploy:
+`DATABASE_URL` (Neon's **-pooler** connection string), `SESSION_SECRET` (32+ random characters),
+`SITE_URL`, and SMTP if you want order emails. Uploads larger than ~3.5 MB are shrunk in the browser
+first, because Vercel refuses request bodies over 4.5 MB.
+
+To copy the local catalogue to a fresh server database: `DATABASE_URL=<server> npm run db:migrate`,
+then `TARGET_DATABASE_URL=<server> npx tsx scripts/copy-to-remote.ts` (catalogue, photos, dashboard
+accounts and settings; never orders or customers).
+
+Any other host:
+
 1. Create a Postgres database and set the variables from `.env.example` on the host:
    `DATABASE_URL`, `SESSION_SECRET` (the server refuses to start without it), `SITE_URL`,
-   `UPLOAD_DIR` on a persistent disk, and SMTP if you want order emails.
+   and SMTP if you want order emails.
 2. `npm ci && npm run db:migrate`
 3. `SEED_ADMIN_EMAIL=owner@… npm run db:seed -- --launch` creates the four categories, the store
    settings and the owner login only (no demo data). The password is written to

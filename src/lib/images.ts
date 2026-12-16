@@ -1,10 +1,14 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
+import { eq } from "drizzle-orm";
 import sharp, { type Metadata } from "sharp";
+import { db, schema } from "../db";
 
+/** Older installs kept photos on disk; still read from here if a photo isn't in the database. */
 export const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(/* turbopackIgnore: true */ process.cwd(), "uploads");
-export const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
+/* Vercel refuses request bodies over 4.5 MB; the dashboard shrinks big photos before sending. */
+export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 const MAX_EDGE = 2000;
 const MAX_BYTES = 200 * 1024;
 
@@ -19,7 +23,7 @@ export async function storeImage(
   folder: "products" | "brands" | "categories",
   opts: { maxEdge?: number; quality?: number } = {},
 ): Promise<StoredImage> {
-  if (input.byteLength > MAX_UPLOAD_BYTES) throw new ImageError("Image is larger than 12 MB.");
+  if (input.byteLength > MAX_UPLOAD_BYTES) throw new ImageError("Image is larger than 4 MB.");
   let meta: Metadata;
   try {
     meta = await sharp(input, { failOn: "error" }).metadata();
@@ -50,18 +54,31 @@ export async function storeImage(
     ({ data, info } = await encode());
   }
 
-  const name = `${crypto.randomUUID()}.webp`;
-  await fs.mkdir(path.join(UPLOAD_DIR, folder), { recursive: true });
-  await fs.writeFile(path.join(UPLOAD_DIR, folder, name), data);
-  return { url: `/uploads/${folder}/${name}`, width: info.width, height: info.height, bytes: data.byteLength };
+  const rel = `${folder}/${crypto.randomUUID()}.webp`;
+  await db.insert(schema.media).values({ path: rel, data, mime: "image/webp", bytes: data.byteLength });
+  return { url: `/uploads/${rel}`, width: info.width, height: info.height, bytes: data.byteLength };
+}
+
+const SAFE_PATH = /^(products|brands|categories)\/[a-f0-9-]{36}\.webp$/;
+
+/** The stored bytes for a /uploads/… path, or null. */
+export async function readImage(rel: string): Promise<Buffer | null> {
+  if (!SAFE_PATH.test(rel)) return null;
+  const row = await db.query.media.findFirst({ where: eq(schema.media.path, rel), columns: { data: true } });
+  if (row) return Buffer.from(row.data);
+  try {
+    return await fs.readFile(path.join(UPLOAD_DIR, rel));
+  } catch {
+    return null;
+  }
 }
 
 export async function deleteImage(url: string | null | undefined) {
   if (!url || !url.startsWith("/uploads/")) return;
   const rel = url.slice("/uploads/".length);
-  const full = path.resolve(UPLOAD_DIR, rel);
-  if (!full.startsWith(path.resolve(UPLOAD_DIR))) return;
-  await fs.rm(full, { force: true });
+  if (!SAFE_PATH.test(rel)) return;
+  await db.delete(schema.media).where(eq(schema.media.path, rel));
+  await fs.rm(path.join(UPLOAD_DIR, rel), { force: true }).catch(() => {});
 }
 
 export class ImageError extends Error {}

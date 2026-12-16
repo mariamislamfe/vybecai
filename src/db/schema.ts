@@ -1,6 +1,7 @@
 import { relations } from "drizzle-orm";
 import {
   boolean,
+  customType,
   index,
   integer,
   jsonb,
@@ -265,6 +266,29 @@ export const notifications = pgTable(
 export const settings = pgTable("settings", {
   key: text("key").primaryKey(),
   value: jsonb("value").notNull(),
+});
+
+/* Raw bytes. node-postgres hands back a Buffer, PGlite a Uint8Array: callers wrap with Buffer.from. */
+const bytea = customType<{ data: Buffer; driverData: Buffer | Uint8Array }>({
+  dataType: () => "bytea",
+  fromDriver: (v) => Buffer.from(v),
+});
+
+/* Uploaded photos (already WebP, ≤ 200 KB) live in the database, so they survive on hosts
+ * with no lasting disk (Vercel). `path` is what follows /uploads/, e.g. "products/<uuid>.webp". */
+export const media = pgTable("media", {
+  path: text("path").primaryKey(),
+  data: bytea("data").notNull(),
+  mime: text("mime").notNull().default("image/webp"),
+  bytes: integer("bytes").notNull(),
+  createdAt: createdAt(),
+});
+
+/* Request limits shared by every server instance (fixed window per key). */
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull(),
+  resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
 });
 
 export const counters = pgTable("counters", {

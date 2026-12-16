@@ -14,8 +14,12 @@ import * as schema from "./schema";
 function create() {
   const url = process.env.DATABASE_URL;
   if (url && url.startsWith("postgres")) {
-    const pool = new Pool({ connectionString: url, max: 10 });
+    // serverless hosts run many small instances: keep each one's pool small (use Neon's -pooler URL)
+    const pool = new Pool({ connectionString: url, max: process.env.VERCEL ? 3 : 10, idleTimeoutMillis: 10_000 });
     return drizzlePg(pool, { schema });
+  }
+  if (process.env.VERCEL) {
+    throw new Error("DATABASE_URL is not set. Add it in Vercel → Settings → Environment Variables, then redeploy.");
   }
   const dir = process.env.PGLITE_DIR || path.join(/* turbopackIgnore: true */ process.cwd(), ".data", "pglite");
   fs.mkdirSync(dir, { recursive: true });

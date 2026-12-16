@@ -12,7 +12,7 @@ export async function POST(req: Request) {
   if (!rl.ok) return Response.json({ error: "Too many uploads. Wait a minute." }, { status: 429 });
 
   const len = Number(req.headers.get("content-length") || 0);
-  if (len > MAX_UPLOAD_BYTES + 64 * 1024) return Response.json({ error: "Image is larger than 12 MB." }, { status: 413 });
+  if (len > MAX_UPLOAD_BYTES + 64 * 1024) return Response.json({ error: "Image is larger than 4 MB." }, { status: 413 });
 
   let form: FormData;
   try {
@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   const folder = String(form.get("folder") ?? "products");
   if (!(file instanceof File)) return Response.json({ error: "Choose an image." }, { status: 400 });
   if (!FOLDERS.includes(folder as (typeof FOLDERS)[number])) return Response.json({ error: "Bad folder" }, { status: 400 });
-  if (file.size > MAX_UPLOAD_BYTES) return Response.json({ error: "Image is larger than 12 MB." }, { status: 413 });
+  if (file.size > MAX_UPLOAD_BYTES) return Response.json({ error: "Image is larger than 4 MB." }, { status: 413 });
 
   try {
     const img = await storeImage(Buffer.from(await file.arrayBuffer()), folder as (typeof FOLDERS)[number]);

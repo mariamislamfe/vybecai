@@ -4,12 +4,36 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 
 export type Img = { url: string; width: number; height: number; optionValue?: string | null };
-const MAX = 12 * 1024 * 1024;
+const MAX_SEND = 3.5 * 1024 * 1024; // the host refuses bodies over 4.5 MB
+const MAX_PICK = 40 * 1024 * 1024;
+
+/* Phone photos are often 5–15 MB. Shrink them in the browser (long edge 2400 px, WebP) before
+ * sending; the server still decodes, checks and re-encodes everything it receives. */
+async function shrink(file: File): Promise<Blob> {
+  if (file.size <= MAX_SEND && !/heic|heif/i.test(file.type)) return file;
+  let bmp: ImageBitmap;
+  try {
+    bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch {
+    throw new Error(`${file.name} can't be read here. Save it as JPG or PNG and try again.`);
+  }
+  for (const [edge, q] of [[2400, 0.9], [2000, 0.82], [1600, 0.75]] as const) {
+    const k = Math.min(1, edge / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k);
+    c.height = Math.round(bmp.height * k);
+    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+    const out = await new Promise<Blob | null>((r) => c.toBlob(r, "image/webp", q));
+    if (out && out.size <= MAX_SEND) { bmp.close(); return out; }
+  }
+  bmp.close();
+  throw new Error(`${file.name} is too large even after shrinking.`);
+}
 
 async function upload(file: File, folder: string): Promise<Img> {
-  if (file.size > MAX) throw new Error(`${file.name} is larger than 12 MB.`);
+  if (file.size > MAX_PICK) throw new Error(`${file.name} is larger than 40 MB.`);
   const fd = new FormData();
-  fd.append("file", file);
+  fd.append("file", await shrink(file), file.name.replace(/\.[^.]+$/, "") + ".webp");
   fd.append("folder", folder);
   const r = await fetch("/api/admin/upload", { method: "POST", body: fd });
   const data = await r.json().catch(() => ({}));
@@ -92,7 +116,7 @@ export function MultiImageUpload({ value, onChange, folder = "products", max = 2
         )}
       </ul>
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/heic" multiple className="hidden" onChange={(e) => onFiles(e.target.files)} />
-      <p className="mt-2 text-xs text-muted">JPG, PNG, WebP or AVIF, up to 12 MB each. They&apos;re resized to 2000px and converted to WebP automatically. First photo is the cover.{options.length > 1 && ` Set which ${optionLabel.toLowerCase()} each photo shows, and the store shows those photos when a shopper picks it.`}</p>
+      <p className="mt-2 text-xs text-muted">JPG, PNG, WebP or AVIF, straight from the phone is fine — big photos are shrunk, resized to 2000px and converted to WebP automatically. First photo is the cover.{options.length > 1 && ` Set which ${optionLabel.toLowerCase()} each photo shows, and the store shows those photos when a shopper picks it.`}</p>
       {error && <p role="alert" className="mt-2 text-sm text-bad">{error}</p>}
     </div>
   );
