@@ -1,154 +1,166 @@
-/* The rack: a steel rail, pieces on wire hangers, round category dividers. */
-.rk { --rk-rail-y: 22px; }
+/* The rack: a brushed-steel rail with each category printed on a card, held by a black clip hanger. */
+.rk { --w: clamp(150px, 21vw, 250px); }
 
-.rk-stage {
+.rk-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.rk-scroll::-webkit-scrollbar { display: none; }
+
+.rk-row {
   position: relative;
-  perspective: 1100px;
-  perspective-origin: 50% 30%;
-  touch-action: pan-y;
-  user-select: none;
-  -webkit-user-select: none;
-  overflow: hidden;
-  overflow: clip;
+  display: flex;
+  gap: clamp(18px, 4.5vw, 64px);
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  padding: 14px max(16px, calc((100vw - 1280px) / 2)) 48px;
+  list-style: none;
 }
-@media (min-width: 640px) { .rk-stage { perspective: 1400px; } }
-@media (min-width: 1100px) { .rk-stage { perspective: 1700px; } }
-
-/* the rail, with a soft highlight like brushed steel, and its two wall brackets */
-.rk-rail {
-  position: absolute;
-  inset-inline: 0;
-  top: calc(var(--rk-rail-y) - 3px);
-  height: 6px;
-  border-radius: 6px;
-  background: linear-gradient(180deg, #d9d6cc 0%, #f7f6f2 35%, #a9a597 70%, #7c7869 100%);
-  box-shadow: 0 6px 14px -6px rgb(33 31 18 / 0.35);
-}
-.rk-rail::before,
-.rk-rail::after {
+/* the rail runs the full length, ending in a rounded cap at each wall */
+.rk-row::before {
   content: "";
   position: absolute;
-  top: -14px;
-  width: 6px;
-  height: 22px;
-  border-radius: 3px;
-  background: linear-gradient(90deg, #8b877a, #e7e4dc 50%, #8b877a);
+  inset-inline: 6px;
+  top: calc(14px + var(--w) * 0.022 - 3px);
+  height: 6px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #d9d6cc 0%, #fbfaf7 38%, #aaa699 72%, #7c7869 100%);
+  box-shadow: 0 8px 14px -8px rgb(36 34 15 / 0.45);
 }
-.rk-rail::before { inset-inline-start: 4%; }
-.rk-rail::after { inset-inline-end: 4%; }
+.rk-item { flex: none; width: var(--w); scroll-snap-align: center; }
+.rk-item:first-child { margin-inline-start: auto; }
+.rk-item:last-child { margin-inline-end: auto; }
 
-.rk-list { position: absolute; inset: 0; transform-style: preserve-3d; margin: 0; padding: 0; }
-
-.rk-el {
-  position: absolute;
-  top: calc(var(--rk-rail-y) - 6px);
-  left: 0;
+.rk-link {
   display: block;
-  transform-style: preserve-3d;
-  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
-  will-change: transform;
-  -webkit-tap-highlight-color: transparent;
   outline: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: translate 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.rk-sway { display: block; transform-origin: 50% 6px; transform-style: preserve-3d; }
+.rk-swing { position: relative; display: block; transform-origin: 50% 4px; will-change: transform; }
 
-/* a wire hanger: hook over the rail, then the shoulders */
-.rk-hanger {
-  display: block;
-  width: 92%;
-  margin-inline: auto;
-  overflow: visible;
-  fill: none;
-  stroke: #3a382c;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
+/* hook (chrome) and bar (matte black) */
+.rk-hanger { display: block; width: 100%; height: auto; overflow: visible; }
+.rk-hook { fill: none; stroke: #a7a394; stroke-width: 3.2; stroke-linecap: round; }
+.rk-bar { fill: #1d1b0c; }
+
+/* the two clips that bite the top of the card */
+.rk-clip {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--w) * 0.205);
+  width: max(9px, calc(var(--w) * 0.05));
+  height: calc(var(--w) * 0.12);
+  border-radius: 2px 2px 3px 3px;
+  background: linear-gradient(90deg, #8d897b, #f4f2ec 45%, #b9b5a8 60%, #7a7668);
+  box-shadow: 0 2px 3px rgb(36 34 15 / 0.35);
 }
+.rk-clip::after {
+  content: "";
+  position: absolute;
+  inset-inline: 1px;
+  bottom: 30%;
+  height: 1.5px;
+  background: rgb(36 34 15 / 0.45);
+}
+.rk-clip-s { inset-inline-start: 14%; }
+.rk-clip-e { inset-inline-end: 14%; }
+
 .rk-card {
   position: relative;
-  display: block;
-  margin-top: -3px;
-  overflow: hidden;
-  border-radius: 14px;
-  background: var(--color-paper, #f4f2ec);
-  box-shadow: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 18px 30px -18px rgb(33 31 18 / 0.45);
-  backface-visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: 3 / 4.1;
+  margin-top: calc(var(--w) * 0.04);
+  padding: calc(var(--w) * 0.07);
+  border-radius: 3px;
+  box-shadow:
+    inset 0 0 0 1px rgb(36 34 15 / 0.06),
+    0 1px 2px rgb(36 34 15 / 0.12),
+    0 26px 40px -26px rgb(36 34 15 / 0.55);
+  transition: box-shadow 0.45s ease;
 }
-/* turned pieces fall into the rail's shadow */
-.rk-shade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, rgb(33 31 18 / 0.85), rgb(33 31 18 / 0.35));
-  opacity: var(--rk-shade, 0);
-  transition: opacity 0.6s ease;
-  pointer-events: none;
-}
-/* the category's name printed on the card, like a garment label */
-.rk-veil {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgb(36 34 15 / 0) 45%, rgb(36 34 15 / 0.72) 100%);
-  pointer-events: none;
-}
-.rk-num {
-  position: absolute;
-  top: 12px;
-  inset-inline-start: 14px;
-  font-size: 10px;
+.rk-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: clamp(9px, calc(var(--w) * 0.045), 11px);
   font-weight: 600;
-  letter-spacing: 0.22em;
-  color: var(--color-ink);
-  background: rgb(255 255 255 / 0.85);
-  border-radius: 999px;
-  padding: 4px 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+.rk-art {
+  position: relative;
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  place-items: center;
+}
+.rk-art > svg {
+  width: 60%;
+  height: auto;
+  max-height: 100%;
+  overflow: visible;
+  transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .rk-name {
-  position: absolute;
-  inset-inline: 14px;
-  bottom: 14px;
   font-family: var(--font-display);
-  font-size: clamp(20px, calc(var(--rk-w) * 0.15), 44px);
+  font-size: clamp(22px, calc(var(--w) * 0.155), 40px);
   line-height: 0.95;
-  letter-spacing: 0.01em;
   text-transform: uppercase;
-  color: #fff;
   overflow-wrap: anywhere;
 }
-.rk-piece.is-front .rk-name { color: var(--color-white); text-shadow: 0 2px 18px rgb(0 0 0 / 0.25); }
-.rk-piece.is-front .rk-card { box-shadow: 0 30px 50px -24px rgb(33 31 18 / 0.55); }
-.rk-piece:focus-visible .rk-card { box-shadow: 0 0 0 3px var(--color-pink, #f675b4), 0 30px 50px -24px rgb(33 31 18 / 0.55); }
-
-/* what's in front, under the rail */
-.rk-caption { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
-.rk-nav {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  flex: none;
-  border: 1px solid var(--color-line, #e6e3da);
-  border-radius: 999px;
-  transition: background-color 0.3s, color 0.3s, opacity 0.3s;
+.rk-brands {
+  margin-top: 6px;
+  overflow: hidden;
+  font-size: clamp(10px, calc(var(--w) * 0.048), 12px);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0.68;
 }
-.rk-nav:hover:not(:disabled) { background: var(--color-ink, #211f12); color: #fff; }
-.rk-nav:disabled { opacity: 0.3; }
-.rk-link {
+/* a small "Shop →" that comes up on hover (always shown on touch screens) */
+.rk-go {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: 2px;
   display: inline-flex;
-  min-height: 44px;
   align-items: center;
-  gap: 8px;
-  margin-top: 4px;
-  font-size: 11px;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--color-pink, #f675b4);
+  color: var(--color-ink, #24220f);
+  font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  text-decoration: underline;
-  text-decoration-color: var(--color-pink, #f675b4);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
+  opacity: 0;
+  translate: 0 6px;
+  transition: opacity 0.3s ease, translate 0.3s ease;
 }
+.rk-go svg { flex: none; }
+.art-mist { opacity: 0.55; transition: opacity 0.4s ease, transform 0.6s ease; }
+
+@media (hover: hover) {
+  /* picked up: the hook lifts off the rail */
+  .rk-link:hover { translate: 0 -8px; }
+  .rk-link:hover .rk-card { box-shadow: inset 0 0 0 1px rgb(36 34 15 / 0.06), 0 2px 4px rgb(36 34 15 / 0.12), 0 40px 50px -30px rgb(36 34 15 / 0.6); }
+  .rk-link:hover .rk-art > svg { transform: scale(1.07) rotate(-4deg); }
+  .rk-link:hover .rk-go { opacity: 1; translate: 0 0; }
+  .rk-link:hover .art-mist { opacity: 1; transform: translate(4px, -4px); }
+}
+@media (hover: none) {
+  .rk-go { opacity: 1; translate: 0 0; padding: 5px 8px; }
+  .rk-go-label { display: none; }
+}
+.rk-link:focus-visible .rk-card { outline: 3px solid var(--color-pink, #f675b4); outline-offset: 3px; }
+.rk-link:active .rk-card { scale: 0.985; }
 
 @media (prefers-reduced-motion: reduce) {
-  .rk-el, .rk-shade { transition: none; }
+  .rk-link, .rk-art > svg, .rk-go { transition: none; }
 }
