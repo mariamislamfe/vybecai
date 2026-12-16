@@ -17,8 +17,8 @@ export default async function Categories() {
   const b = new Map(bc.map((r) => [r.id, r.n]));
   return (
     <>
-      <PageHead title="Categories" sub="The home page shows them in this order. Customers pick a category, then a brand." />
-      <CategoryRows cats={cats.map((c) => ({ id: c.id, name: c.name, tagline: c.tagline ?? "", active: c.active, slug: c.slug, products: p.get(c.id) ?? 0, brands: b.get(c.id) ?? 0 }))} />
+      <PageHead title="Categories" sub="The home page shows them in this order, each as a bag in its own colour. Customers pick a category, then a brand." />
+      <CategoryRows cats={cats.map((c) => ({ id: c.id, name: c.name, tagline: c.tagline ?? "", color: c.color, active: c.active, slug: c.slug, products: p.get(c.id) ?? 0, brands: b.get(c.id) ?? 0 }))} />
     </>
   );
 }

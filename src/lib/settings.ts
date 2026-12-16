@@ -8,11 +8,22 @@ export type PixelSettings = { meta: string[]; tiktok: string[] };
  *  `at`: ISO time (UTC); null or past = no countdown. `label`: its name, e.g. "Launch". */
 export type LaunchSettings = { at: string | null; label: string };
 export type UpcomingCountdown = { at: string; label: string };
+/** How customers reach VYBECAI, shown in the footer. Empty = not shown.
+ *  Phones as typed ("+20 100 123 4567"); socials as full https links. */
+export type ContactSettings = {
+  phones: string[];
+  whatsapp: string;
+  email: string;
+  instagram: string;
+  tiktok: string;
+  facebook: string;
+};
 
 const DEFAULTS = {
   store: { shippingFee: 6000, freeShippingOver: 0, notifyEmails: [] } as StoreSettings,
   pixels: { meta: [], tiktok: [] } as PixelSettings,
   launch: { at: null, label: "Launch" } as LaunchSettings,
+  contact: { phones: [], whatsapp: "", email: "", instagram: "", tiktok: "", facebook: "" } as ContactSettings,
 };
 
 export async function getSetting<K extends keyof typeof DEFAULTS>(key: K): Promise<(typeof DEFAULTS)[K]> {

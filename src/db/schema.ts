@@ -34,6 +34,8 @@ export const categories = pgTable("categories", {
   name: text("name").notNull(),
   tagline: text("tagline").notNull().default(""),
   image: text("image"),
+  /* the colour of this category's bag on the home page (#rrggbb); null = the VYBECAI default */
+  color: text("color"),
   sortOrder: integer("sort_order").notNull().default(0),
   active: boolean("active").notNull().default(true),
   createdAt: createdAt(),

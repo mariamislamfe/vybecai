@@ -5,12 +5,13 @@
  *   --top where the front face starts · --fh front height
  */
 .bg-row {
-  --bw: clamp(132px, 21vw, 270px);
+  /* phones: two bags side by side, even at 360px */
+  --bw: clamp(112px, 36vw, 170px);
   --sw: calc(var(--bw) * 0.17);
   --lift: calc(var(--bw) * 0.055);
   --top: calc(var(--bw) * 0.78);
   --fh: calc(var(--bw) * 1.1);
-  --gap: clamp(18px, 6vw, 96px);
+  --gap: clamp(12px, 4vw, 40px);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -18,6 +19,20 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+/* beside the heading (tablet and up): the bags share their half of the screen, so they size by how many there are */
+@media (min-width: 768px) {
+  .bg-row {
+    --bw: clamp(108px, calc(44vw / (var(--n, 2) + 0.6)), 250px);
+    --gap: clamp(16px, calc(12vw / var(--n, 2)), 88px);
+    justify-content: center;
+  }
+}
+@media (min-width: 1024px) {
+  .bg-row {
+    --bw: clamp(108px, calc(46vw / (var(--n, 2) + 0.6)), 260px);
+    --gap: clamp(16px, calc(10vw / var(--n, 2)), 80px);
+  }
 }
 .bg-unit {
   position: relative;

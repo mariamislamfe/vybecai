@@ -1,4 +1,4 @@
-import { AdminPasswordForm, LaunchForm, PixelsForm, StoreSettingsForm } from "@/components/admin/SettingsForms";
+import { AdminPasswordForm, ContactForm, LaunchForm, PixelsForm, StoreSettingsForm } from "@/components/admin/SettingsForms";
 import { Card, PageHead } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/auth";
 import { dateToCairoLocal, getSetting, getUpcomingLaunch } from "@/lib/settings";
@@ -15,12 +15,13 @@ export default async function Settings() {
       </>
     );
   }
-  const [store, pixels, launch, upcoming] = await Promise.all([getSetting("store"), getSetting("pixels"), getSetting("launch"), getUpcomingLaunch()]);
+  const [store, pixels, launch, upcoming, contact] = await Promise.all([getSetting("store"), getSetting("pixels"), getSetting("launch"), getUpcomingLaunch(), getSetting("contact")]);
   return (
     <>
       <PageHead title="Settings" />
       <div className="grid grid-cols-1 max-w-4xl gap-4">
         <Card title="Store"><StoreSettingsForm {...store} /></Card>
+        <Card title="Phone numbers & socials"><ContactForm {...contact} /></Card>
         <Card title="Countdown"><LaunchForm at={dateToCairoLocal(launch.at)} label={launch.label} live={!!upcoming} /></Card>
         <Card title="Tracking pixels"><PixelsForm {...pixels} /></Card>
         <Card title="Your password"><p className="mb-4 text-sm text-muted" dir="ltr">{u.email}</p><AdminPasswordForm /></Card>

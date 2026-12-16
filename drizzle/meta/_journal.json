@@ -36,6 +36,13 @@
       "when": 1797378915629,
       "tag": "0004_media_and_rate_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797440574239,
+      "tag": "0005_category_bag_colour",
+      "breakpoints": true
     }
   ]
 }

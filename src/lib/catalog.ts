@@ -94,7 +94,7 @@ export async function getHomeCategories() {
   const cats = await db.query.categories.findMany({ where: inArray(categories.slug, nav.map((c) => c.slug)) });
   return nav.map((n) => {
     const c = cats.find((x) => x.slug === n.slug)!;
-    return { id: c.id, slug: c.slug, name: c.name, tagline: c.tagline, brands: n.brands };
+    return { id: c.id, slug: c.slug, name: c.name, tagline: c.tagline, color: c.color, brands: n.brands };
   });
 }
 

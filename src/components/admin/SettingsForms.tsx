@@ -1,8 +1,16 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import { changeAdminPassword } from "@/app/admin/auth-actions";
-import { saveLaunch, savePixels, saveStoreSettings } from "@/app/admin/(panel)/settings/actions";
+import { saveContact, saveLaunch, savePixels, saveStoreSettings } from "@/app/admin/(panel)/settings/actions";
+import type { ContactSettings } from "@/lib/settings";
+
+/** Sends the form without React's automatic reset, so a rejected save keeps what was typed. */
+const keep = (action: (fd: FormData) => void) => (e: React.FormEvent<HTMLFormElement>) => {
+  e.preventDefault();
+  const fd = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+  startTransition(() => action(fd));
+};
 
 function Msg({ s }: { s: { error?: string; ok?: string } | null }) {
   if (s?.error) return <p role="alert" className="mt-3 rounded-xl bg-bad/10 p-3 text-sm text-bad">{s.error}</p>;
@@ -13,7 +21,7 @@ function Msg({ s }: { s: { error?: string; ok?: string } | null }) {
 export function StoreSettingsForm({ shippingFee, freeShippingOver, notifyEmails }: { shippingFee: number; freeShippingOver: number; notifyEmails: string[] }) {
   const [s, action, pending] = useActionState(saveStoreSettings, null);
   return (
-    <form action={action} className="space-y-5">
+    <form onSubmit={keep(action)} className="space-y-5">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="s-ship">Delivery fee (EGP)</label>
@@ -36,10 +44,40 @@ export function StoreSettingsForm({ shippingFee, freeShippingOver, notifyEmails 
   );
 }
 
+export function ContactForm(c: ContactSettings) {
+  const [s, action, pending] = useActionState(saveContact, null);
+  const field = (id: keyof ContactSettings, label: string, hint: string, props: React.InputHTMLAttributes<HTMLInputElement>) => (
+    <div>
+      <label className="label" htmlFor={`ct-${id}`}>{label}</label>
+      <input id={`ct-${id}`} name={id} dir="ltr" defaultValue={c[id] as string} className="field text-start" {...props} />
+      <p className="mt-1 text-xs text-muted">{hint}</p>
+    </div>
+  );
+  return (
+    <form onSubmit={keep(action)} className="space-y-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label className="label" htmlFor="ct-phones">Phone numbers</label>
+          <textarea id="ct-phones" name="phones" rows={3} dir="ltr" defaultValue={c.phones.join("\n")} className="field text-start" placeholder={"0100 123 4567"} />
+          <p className="mt-1 text-xs text-muted">One per line, up to 3. Customers can tap to call.</p>
+        </div>
+        {field("whatsapp", "WhatsApp", "The number customers message. Opens a WhatsApp chat.", { inputMode: "tel", placeholder: "+20 100 123 4567", maxLength: 20 })}
+        {field("email", "Email", "Shown in the footer for customer questions.", { type: "email", placeholder: "hello@vybecai.com", maxLength: 120 })}
+        {field("instagram", "Instagram", "A link or an @handle.", { placeholder: "@vybecai", maxLength: 200 })}
+        {field("tiktok", "TikTok", "A link or an @handle.", { placeholder: "@vybecai", maxLength: 200 })}
+        {field("facebook", "Facebook", "A link or the page name.", { placeholder: "facebook.com/vybecai", maxLength: 200 })}
+      </div>
+      <p className="text-xs text-muted">They show in the footer of every page. Leave a field empty to hide it.</p>
+      <button disabled={pending} className="btn btn-solid">{pending ? "Saving…" : "Save contact details"}</button>
+      <Msg s={s} />
+    </form>
+  );
+}
+
 export function PixelsForm({ meta, tiktok }: { meta: string[]; tiktok: string[] }) {
   const [s, action, pending] = useActionState(savePixels, null);
   return (
-    <form action={action} className="space-y-5">
+    <form onSubmit={keep(action)} className="space-y-5">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="px-meta">Meta Pixel IDs</label>
@@ -62,7 +100,7 @@ export function PixelsForm({ meta, tiktok }: { meta: string[]; tiktok: string[] 
 export function LaunchForm({ at, label, live }: { at: string; label: string; live: boolean }) {
   const [s, action, pending] = useActionState(saveLaunch, null);
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={keep(action)} className="space-y-4">
       <div className="grid max-w-xl gap-4 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="l-label">Name</label>

@@ -10,6 +10,8 @@ import "./bags.css";
 export type BagCategory = {
   slug: string;
   name: string;
+  /** the bag colour picked in the dashboard, or null for the default */
+  color: string | null;
   brands: { slug: string; name: string; logo: string | null }[];
 };
 
@@ -38,9 +40,9 @@ export default function BagShelf({ items }: { items: BagCategory[] }) {
   if (!items.length) return null;
 
   return (
-    <ul ref={root} className="bg-row" aria-label="Categories">
+    <ul ref={root} className="bg-row" aria-label="Categories" style={{ ["--n" as string]: items.length }}>
       {items.map((c, i) => {
-        const look = lookFor(c.slug, i);
+        const look = lookFor(c.slug, i, c.color);
         const tags = c.brands.slice(0, SHOWN);
         const k = tags.length;
         const n = c.brands.length;

@@ -12,22 +12,30 @@ const catInput = z.object({
   id: z.string().uuid().optional(),
   name: z.string().trim().min(2, "Name is too short.").max(40),
   tagline: z.string().trim().max(120),
+  color: z.string().regex(/^#[0-9a-f]{6}$/, "Pick a bag colour.").nullable(),
   active: z.boolean(),
 });
 
 export async function saveCategory(_: CatState, fd: FormData): Promise<CatState> {
   await assertOwner();
-  const p = catInput.safeParse({ id: fd.get("id") || undefined, name: fd.get("name"), tagline: fd.get("tagline") ?? "", active: fd.get("active") === "on" });
+  const rawColor = String(fd.get("color") ?? "").trim().toLowerCase();
+  const p = catInput.safeParse({
+    id: fd.get("id") || undefined,
+    name: fd.get("name"),
+    tagline: fd.get("tagline") ?? "",
+    color: rawColor && fd.get("colorAuto") !== "on" ? rawColor : null,
+    active: fd.get("active") === "on",
+  });
   if (!p.success) return { error: p.error.issues[0].message };
   const d = p.data;
   const clash = await db.query.categories.findFirst({ where: sql`lower(${schema.categories.name}) = ${d.name.toLowerCase()}` });
   if (clash && clash.id !== d.id) return { error: "A category with that name exists." };
   const slug = await uniqueSlug(schema.categories, d.name, d.id);
   if (d.id) {
-    await db.update(schema.categories).set({ name: d.name, tagline: d.tagline, active: d.active, slug }).where(eq(schema.categories.id, d.id));
+    await db.update(schema.categories).set({ name: d.name, tagline: d.tagline, color: d.color, active: d.active, slug }).where(eq(schema.categories.id, d.id));
   } else {
     const [{ max }] = await db.select({ max: sql<number>`coalesce(max(${schema.categories.sortOrder}),0)::int` }).from(schema.categories);
-    await db.insert(schema.categories).values({ name: d.name, tagline: d.tagline, active: d.active, slug, sortOrder: max + 1 });
+    await db.insert(schema.categories).values({ name: d.name, tagline: d.tagline, color: d.color, active: d.active, slug, sortOrder: max + 1 });
   }
   revalidatePath("/", "layout");
   return { ok: d.id ? "Saved." : "Category added." };
