@@ -60,20 +60,21 @@ export default async function Home() {
         </section>
       )}
 
-      {/* the same categories again, as VYBECAI shopping bags */}
+      {/* the same categories again, as VYBECAI shopping bags with their brands inside */}
       {categories.length > 0 && (
         <section className="wrap pt-24 md:pt-32" aria-labelledby="bags-title">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-6">
             <div>
-              <p className="eyebrow flex items-center gap-2 text-muted"><Spark className="size-2.5 text-pink-deep" /> Pick a bag</p>
-              <h2 id="bags-title" className="display mt-4 text-[clamp(30px,5vw,68px)]">Every world,<br />one bag.</h2>
+              <p className="eyebrow flex items-center gap-2 text-muted"><Spark className="size-2.5 text-pink-deep" /> Shop by category</p>
+              <h2 id="bags-title" className="display mt-4 text-[clamp(30px,5vw,68px)]">Pick a category.<br />Every brand inside.</h2>
             </div>
             <p className="max-w-sm text-sm leading-relaxed text-muted">
-              <span className="hidden md:inline">Hover a bag to peek inside,</span>
-              <span className="md:hidden">Every bag shows what&apos;s inside;</span> tap it to see its brands.
+              Each bag is a category.{" "}
+              <span className="hidden md:inline">Hover one to see the brands inside, then pick a brand, or open the bag to see them all.</span>
+              <span className="md:hidden">Its brands come up as you scroll: tap a brand, or tap the bag to see them all.</span>
             </p>
           </div>
-          <BagShelf items={categories.map((c) => ({ slug: c.slug, name: c.name, brands: c.brands.map((b) => ({ name: b.name })) }))} />
+          <BagShelf items={categories.map((c) => ({ slug: c.slug, name: c.name, brands: c.brands.map((b) => ({ slug: b.slug, name: b.name, logo: b.logo })) }))} />
         </section>
       )}
 

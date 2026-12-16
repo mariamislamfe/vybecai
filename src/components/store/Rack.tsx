@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
-import CategoryArt, { lookFor } from "./CategoryArt";
 import { ArrowIcon } from "./Icons";
 import "./rack.css";
 
@@ -107,7 +106,6 @@ export default function Rack({ items }: { items: RackCategory[] }) {
       <div ref={scroller} className="rk-scroll">
         <ul className="rk-row" aria-label="Categories">
           {items.map((c, i) => {
-            const look = lookFor(c.slug, i);
             return (
               <li key={c.slug} className="rk-item">
                 <Link
@@ -123,17 +121,20 @@ export default function Rack({ items }: { items: RackCategory[] }) {
                     </svg>
                     <span className="rk-clip rk-clip-s" aria-hidden="true" />
                     <span className="rk-clip rk-clip-e" aria-hidden="true" />
-                    <span className="rk-card" style={{ background: look.bg, color: look.text, ["--soft" as string]: look.soft }}>
-                      <span className="rk-top" aria-hidden="true">
-                        <span>{String(i + 1).padStart(2, "0")}</span>
-                        <span>{c.brands.length} brand{c.brands.length === 1 ? "" : "s"}</span>
+                    <span className="rk-card" aria-hidden="true">
+                      <span className="rk-meta">
+                        <span>N° {String(i + 1).padStart(2, "0")}</span>
+                        <span>Category</span>
                       </span>
-                      <span className="rk-art">
-                        <CategoryArt slug={c.slug} name={c.name} />
-                        <span className="rk-go" aria-hidden="true"><span className="rk-go-label">Shop</span> <ArrowIcon className="size-3" /></span>
+                      <span className="rk-mid">
+                        <span className="rk-name">{c.name}</span>
+                        <span className="rk-rule" />
+                        {c.tagline && <span className="rk-tagline">{c.tagline}</span>}
                       </span>
-                      <span className="rk-name" aria-hidden="true">{c.name}</span>
-                      <span className="rk-brands" aria-hidden="true">{c.brands.map((b) => b.name).join(" · ")}</span>
+                      <span className="rk-foot">
+                        <span className="rk-brands">{c.brands.map((b) => b.name).join(" · ")}</span>
+                        <span className="rk-go"><ArrowIcon className="size-3.5" /></span>
+                      </span>
                     </span>
                   </span>
                 </Link>
