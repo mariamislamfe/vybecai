@@ -116,3 +116,21 @@ export async function saveLaunch(_: SettingsState, fd: FormData): Promise<Settin
   revalidatePath("/", "layout");
   return { ok: `“${label}” countdown saved. It shows on the home page until that moment, then hides itself.` };
 }
+
+const FAQ_MAX = 20;
+export async function saveFaq(_: SettingsState, fd: FormData): Promise<SettingsState> {
+  await assertOwner();
+  const clean = (v: FormDataEntryValue) => String(v).trim().replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n");
+  const qs = fd.getAll("q").map(clean);
+  const as = fd.getAll("a").map(clean);
+  if (qs.length !== as.length) return { error: "Something went wrong. Reload the page and try again." };
+  const items = qs.map((q, i) => ({ q, a: as[i] })).filter((x) => x.q || x.a);
+  const half = items.findIndex((x) => !x.q || !x.a);
+  if (half >= 0) return { error: `Question ${half + 1} needs both a question and an answer.` };
+  if (items.length > FAQ_MAX) return { error: `Up to ${FAQ_MAX} questions.` };
+  const long = items.findIndex((x) => x.q.length > 160 || x.a.length > 1000);
+  if (long >= 0) return { error: `Question ${long + 1} is too long. Keep questions under 160 characters and answers under 1000.` };
+  await putSetting("faq", { items });
+  revalidatePath("/", "layout");
+  return { ok: items.length ? "Questions saved. They show in the footer and on the FAQ page." : "All questions removed. The FAQ is hidden." };
+}

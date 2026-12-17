@@ -1,9 +1,9 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useRef, useState } from "react";
 import { changeAdminPassword } from "@/app/admin/auth-actions";
-import { saveContact, saveLaunch, savePixels, saveStoreSettings } from "@/app/admin/(panel)/settings/actions";
-import type { ContactSettings } from "@/lib/settings";
+import { saveContact, saveFaq, saveLaunch, savePixels, saveStoreSettings } from "@/app/admin/(panel)/settings/actions";
+import type { ContactSettings, FaqItem } from "@/lib/settings";
 
 /** Sends the form without React's automatic reset, so a rejected save keeps what was typed. */
 const keep = (action: (fd: FormData) => void) => (e: React.FormEvent<HTMLFormElement>) => {
@@ -131,6 +131,49 @@ export function AdminPasswordForm() {
       <div><label className="label" htmlFor="ap-n">New password</label><input id="ap-n" name="next" type="password" autoComplete="new-password" required minLength={8} maxLength={200} className="field" /><p className="mt-1 text-xs text-muted">At least 8 characters.</p></div>
       <div><label className="label" htmlFor="ap-r">Confirm new password</label><input id="ap-r" name="confirm" type="password" autoComplete="new-password" required minLength={8} maxLength={200} className="field" /></div>
       <button disabled={pending} className="btn btn-solid">{pending ? "Saving…" : "Change password"}</button>
+      <Msg s={s} />
+    </form>
+  );
+}
+
+/** The FAQ: question + answer rows you can add, remove and reorder. Empty rows are dropped on save. */
+export function FaqForm({ items }: { items: FaqItem[] }) {
+  const [s, action, pending] = useActionState(saveFaq, null);
+  const next = useRef(items.length);
+  const [rows, setRows] = useState(() => items.map((x, i) => ({ ...x, id: i })));
+  const move = (i: number, d: number) =>
+    setRows((r) => {
+      const c = [...r];
+      [c[i], c[i + d]] = [c[i + d], c[i]];
+      return c;
+    });
+  return (
+    <form onSubmit={keep(action)} className="space-y-4">
+      <ol className="space-y-3">
+        {rows.map((r, i) => (
+          <li key={r.id} className="rounded-2xl border border-line p-4">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-muted">Question {i + 1}</span>
+              <span className="flex gap-1">
+                <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="btn btn-ghost min-h-9 px-3 text-xs" aria-label={`Move question ${i + 1} up`}>↑</button>
+                <button type="button" onClick={() => move(i, 1)} disabled={i === rows.length - 1} className="btn btn-ghost min-h-9 px-3 text-xs" aria-label={`Move question ${i + 1} down`}>↓</button>
+                <button type="button" onClick={() => setRows((x) => x.filter((y) => y.id !== r.id))} className="btn btn-ghost min-h-9 px-3 text-xs text-bad" aria-label={`Remove question ${i + 1}`}>Remove</button>
+              </span>
+            </div>
+            <label className="sr-only" htmlFor={`fq-q-${r.id}`}>Question {i + 1}</label>
+            <input id={`fq-q-${r.id}`} name="q" defaultValue={r.q} maxLength={160} placeholder="The question" className="field font-semibold" />
+            <label className="sr-only" htmlFor={`fq-a-${r.id}`}>Answer {i + 1}</label>
+            <textarea id={`fq-a-${r.id}`} name="a" defaultValue={r.a} maxLength={1000} rows={3} placeholder="The answer" className="field mt-2" />
+          </li>
+        ))}
+      </ol>
+      {rows.length < 20 && (
+        <button type="button" onClick={() => setRows((r) => [...r, { q: "", a: "", id: next.current++ }])} className="btn btn-ghost">
+          + Add a question
+        </button>
+      )}
+      <p className="text-xs text-muted">The first four show in the footer of every page; all of them are on the FAQ page. The delivery fee is added there for you, from the store settings above. Remove every question to hide the FAQ.</p>
+      <button disabled={pending} className="btn btn-solid">{pending ? "Saving…" : "Save questions"}</button>
       <Msg s={s} />
     </form>
   );

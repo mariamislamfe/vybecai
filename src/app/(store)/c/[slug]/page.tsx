@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowIcon, BackIcon } from "@/components/store/Icons";
-import { getCategoryWithBrands, getNavCategories } from "@/lib/catalog";
+import { getCategoryWithBrands } from "@/lib/catalog";
 import { onAccent } from "@/lib/format";
 
 export async function generateMetadata({ params }: PageProps<"/c/[slug]">): Promise<Metadata> {
@@ -18,8 +18,6 @@ export default async function CategoryPage({ params }: PageProps<"/c/[slug]">) {
   // a category with no brands selling in it isn't shown to shoppers
   if (!data || data.brands.length === 0) notFound();
   const { category, brands } = data;
-  const nav = await getNavCategories();
-  const others = nav.filter((c) => c.slug !== slug);
 
   return (
     <div className="pt-[68px]">
@@ -75,22 +73,6 @@ export default async function CategoryPage({ params }: PageProps<"/c/[slug]">) {
             ))}
           </ul>
       </section>
-
-      {others.length > 0 && (
-        <nav className="wrap pt-24" aria-label="Other categories">
-          <p className="eyebrow mb-5 text-muted">Keep going</p>
-          <ul className="grid grid-cols-1 border-t border-line sm:grid-cols-[repeat(auto-fit,minmax(0,1fr))]">
-            {others.map((c) => (
-              <li key={c.slug} className="border-b border-line sm:border-e sm:last:border-e-0">
-                <Link href={`/c/${c.slug}`} className="group flex items-center justify-between py-6 sm:px-6">
-                  <span className="display text-3xl">{c.name}</span>
-                  <ArrowIcon className="size-5 transition-transform duration-500 group-hover:translate-x-1.5" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
     </div>
   );
 }

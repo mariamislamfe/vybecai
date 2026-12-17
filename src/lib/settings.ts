@@ -19,11 +19,23 @@ export type ContactSettings = {
   facebook: string;
 };
 
+/** Questions and answers for the footer and the /faq page, edited in the dashboard.
+ *  The starting set only says what is true of the shop as built (guest checkout, cash on delivery, one bag). */
+export type FaqItem = { q: string; a: string };
+export type FaqSettings = { items: FaqItem[] };
+export const FAQ_DEFAULTS: FaqItem[] = [
+  { q: "Do I need an account to order?", a: "No. Check out as a guest with your name, phone and address. An account is optional: it keeps your details and your orders in one place." },
+  { q: "Can I order from different brands at once?", a: "Yes. Add pieces from any brand on VYBECAI to the same bag and check out once." },
+  { q: "How do I pay?", a: "Cash on delivery. You pay when your order arrives." },
+  { q: "How do I find my size?", a: "Open a piece, choose the colour, then tap “Find my size”. Answer four quick questions and we’ll suggest a size from that brand’s own size chart." },
+];
+
 const DEFAULTS = {
   store: { shippingFee: 6000, freeShippingOver: 0, notifyEmails: [] } as StoreSettings,
   pixels: { meta: [], tiktok: [] } as PixelSettings,
   launch: { at: null, label: "Launch" } as LaunchSettings,
   contact: { phones: [], whatsapp: "", email: "", instagram: "", tiktok: "", facebook: "" } as ContactSettings,
+  faq: { items: FAQ_DEFAULTS } as FaqSettings,
 };
 
 export async function getSetting<K extends keyof typeof DEFAULTS>(key: K): Promise<(typeof DEFAULTS)[K]> {
@@ -72,4 +84,16 @@ export function dateToCairoLocal(iso: string | null): string {
       .map((x) => [x.type, x.value]),
   );
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+/** The owner's questions plus one about delivery written from the store settings, so the fee is never out of date. */
+export async function getFaq(): Promise<FaqItem[]> {
+  const [{ items }, store] = await Promise.all([getSetting("faq"), getSetting("store")]);
+  if (!items.length) return [];
+  const fee = (p: number) => `EGP ${(p / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+  const a =
+    store.shippingFee === 0
+      ? "Delivery is free, anywhere in Egypt."
+      : `${fee(store.shippingFee)} for the whole order, wherever you are in Egypt, however many brands are in your bag.${store.freeShippingOver > 0 ? ` Orders over ${fee(store.freeShippingOver)} get free delivery.` : ""}`;
+  return [...items, { q: "How much is delivery?", a }];
 }

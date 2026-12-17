@@ -1,9 +1,5 @@
-/*
- * The bag shelf: one VYBECAI paper bag per category, seen slightly from the side and above,
- * with ribbon handles. Its brands wait inside as tags and rise out when the bag is opened.
- *   --bw front width · --sw side (gusset) width · --lift how far the back edges sit higher
- *   --top where the front face starts · --fh front height
- */
+/* The bag shelf: one flat VYBECAI paper bag per category, its brands inside as tags that rise out. */
+
 /* registered as lengths, so the size is worked out once on the shelf (against its width) and handed down as pixels */
 @property --bw { syntax: "<length>"; inherits: true; initial-value: 160px; }
 @property --gap { syntax: "<length>"; inherits: true; initial-value: 24px; }
@@ -12,144 +8,61 @@
 .bg-row {
   /* how many bags share a row: all of them (up to 7) from tablets up, up to 3 on a phone */
   --per: min(var(--n, 2), 3);
-  --gap: clamp(10px, calc(12cqw / var(--per)), 64px);
-  /* each bag (front + side = 1.17 × front) gets an equal share of the row, never bigger than 220px */
-  --bw: clamp(72px, calc((100cqw - (var(--per) - 1) * var(--gap)) / (var(--per) * 1.17) - 1px), 220px);
-  --sw: calc(var(--bw) * 0.17);
-  --lift: calc(var(--bw) * 0.055);
-  --top: calc(var(--bw) * 0.64);
-  --fh: calc(var(--bw) * 1.1);
+  --gap: clamp(10px, calc(14cqw / var(--per)), 88px);
+  /* each bag gets an equal share of the row, never bigger than 230px */
+  --bw: clamp(84px, calc((100cqw - (var(--per) - 1) * var(--gap)) / var(--per) - 1px), 230px);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 28px var(--gap);
+  gap: 36px var(--gap);
   margin: 0;
-  padding: 0;
+  padding: 0 0 6px;
   list-style: none;
 }
 @media (min-width: 768px) {
   .bg-row { --per: min(var(--n, 2), 7); }
 }
-.bg-unit {
-  container: bag / inline-size;
-  position: relative;
-  width: calc(var(--bw) + var(--sw));
-  padding-bottom: 22px;
-}
-/* one shelf line running under every bag */
-.bg-unit::after {
-  content: "";
-  position: absolute;
-  inset-inline: calc(var(--gap) / -2);
-  bottom: 12px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgb(36 34 15 / 0.16) 12%, rgb(36 34 15 / 0.16) 88%, transparent);
-}
+.bg-unit { container: bag / inline-size; width: var(--bw); }
 
 .bg-bag {
   position: relative;
-  height: calc(var(--top) + var(--fh));
-  transform-origin: 40% 100%;
-  transition: translate 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), rotate 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* room above the bag for the handle and the rising brand tags */
+  padding-top: calc(var(--bw) * 0.74);
+  transition: translate 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-/* paper: the colour, a soft light from the top left, and a fine fibre grain */
-.bg-front,
-.bg-side {
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .14 0 0 0 0 .13 0 0 0 0 .06 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-.bg-front {
-  position: absolute;
-  z-index: 5;
-  left: 0;
-  top: var(--top);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: var(--bw);
-  height: var(--fh);
-  padding: calc(var(--bw) * 0.16) calc(var(--bw) * 0.08) calc(var(--bw) * 0.1);
-  color: var(--bag-text);
-  text-align: center;
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.2) 0 calc(var(--bw) * 0.06), rgb(36 34 15 / 0.1) calc(var(--bw) * 0.06) calc(var(--bw) * 0.066), transparent 0),
-    linear-gradient(160deg, rgb(255 255 255 / 0.14), transparent 45%, rgb(36 34 15 / 0.07)),
-    var(--grain),
-    var(--bag);
-  box-shadow: inset 0 0 0 1px rgb(36 34 15 / 0.05);
-  outline: none;
-  -webkit-tap-highlight-color: transparent;
-}
-/* the gusset, folded in down the middle */
-.bg-side {
-  position: absolute;
-  z-index: 5;
-  left: var(--bw);
-  top: calc(var(--top) - var(--lift));
-  width: var(--sw);
-  height: calc(var(--fh) + var(--lift));
-  clip-path: polygon(0 var(--lift), 100% 0, 100% calc(100% - var(--lift)), 0 100%);
-  background:
-    linear-gradient(90deg, rgb(0 0 0 / 0.1), transparent 46%, rgb(0 0 0 / 0.14) 50%, rgb(255 255 255 / 0.05) 54%, rgb(0 0 0 / 0.12)),
-    var(--grain),
-    color-mix(in oklab, var(--bag) 80%, #000 20%);
-}
-/* the open top, seen from just above */
+/* the inside of the back wall, seen over the front edge */
 .bg-inside {
   position: absolute;
-  z-index: 2;
-  left: 0;
-  top: calc(var(--top) - var(--lift));
-  width: calc(var(--bw) + var(--sw));
-  height: calc(var(--lift) + 1px);
-  clip-path: polygon(0 100%, var(--bw) 100%, 100% 0, var(--sw) 0);
-  background: color-mix(in oklab, var(--bag) 50%, #000 50%);
+  z-index: 1;
+  inset-inline: 2%;
+  top: calc(var(--bw) * 0.69);
+  height: calc(var(--bw) * 0.06);
+  border-radius: 2px 2px 0 0;
+  background: color-mix(in oklab, var(--bag-soft) 70%, #24220f 30%);
 }
-
-/* ribbon handles: the back one hangs from the far wall, the front one goes into two grommets */
 .bg-handle {
   position: absolute;
-  width: calc(var(--bw) * 0.44);
-  height: calc(var(--bw) * 0.38);
+  z-index: 2;
+  left: 50%;
+  top: calc(var(--bw) * 0.46);
+  width: 52%;
+  translate: -50% 0;
   overflow: visible;
   fill: none;
-  stroke: var(--cord);
-  stroke-width: 3.6;
+  stroke: color-mix(in oklab, var(--bag-text) 80%, var(--bag) 20%);
+  stroke-width: 3.4;
   stroke-linecap: round;
   transform-origin: 50% 100%;
-  transition: rotate 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: rotate 0.5s ease;
 }
-.bg-handle-back {
-  z-index: 1;
-  left: calc(var(--bw) * 0.28 + var(--sw));
-  top: calc(var(--top) - var(--lift) - var(--bw) * 0.3);
-  stroke: color-mix(in oklab, var(--cord) 70%, #000 30%);
-}
-.bg-handle-front {
-  z-index: 3;
-  left: calc(var(--bw) * 0.28);
-  top: calc(var(--top) - var(--bw) * 0.3);
-}
-.bg-sheen { stroke: #fff; stroke-width: 1; opacity: 0.35; }
-.bg-grommet {
-  position: absolute;
-  top: calc(var(--bw) * 0.065);
-  width: max(7px, calc(var(--bw) * 0.045));
-  aspect-ratio: 1;
-  translate: -50% 0;
-  border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in oklab, var(--bag) 40%, #000 60%) 0 34%, #f2f0ea 38%, #a8a497 70%, #7d796c 100%);
-  box-shadow: 0 1px 1px rgb(36 34 15 / 0.3);
-}
-.bg-grommet-s { left: calc(var(--bw) * 0.315); }
-.bg-grommet-e { left: calc(var(--bw) * 0.685); }
 
 /* brand tags: white cards with an eyelet, resting inside the bag until it opens */
-.bg-tags { position: absolute; inset: 0; z-index: 4; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.bg-tags { position: absolute; inset: 0; z-index: 3; margin: 0; padding: 0; list-style: none; pointer-events: none; }
 .bg-tag {
   position: absolute;
-  left: calc(var(--bw) / 2);
-  top: calc(var(--top) - var(--bw) * 0.12);
+  left: 50%;
+  top: calc(var(--bw) * 0.64);
   display: flex;
   align-items: center;
   width: max(84px, calc(var(--bw) * 0.5));
@@ -158,12 +71,12 @@
   border-radius: 6px;
   background: #fff;
   color: var(--color-ink, #24220f);
-  box-shadow: inset 0 0 0 1px rgb(36 34 15 / 0.12), 0 1px 2px rgb(36 34 15 / 0.16), 0 12px 20px -12px rgb(36 34 15 / 0.5);
+  box-shadow: inset 0 0 0 1px rgb(36 34 15 / 0.14), 0 1px 2px rgb(36 34 15 / 0.18), 0 10px 18px -10px rgb(36 34 15 / 0.45);
   translate: calc(-50% + var(--c) * var(--bw) * 0.05) 0;
   rotate: calc(var(--c) * 4deg);
   transition:
-    translate 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--i) * 70ms),
-    rotate 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--i) * 70ms),
+    translate 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--i) * 70ms),
+    rotate 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--i) * 70ms),
     box-shadow 0.3s ease;
 }
 .bg-tag::before {
@@ -174,7 +87,7 @@
   width: 7px;
   height: 7px;
   translate: 0 -50%;
-  border: 1.5px solid rgb(36 34 15 / 0.3);
+  border: 1.5px solid rgb(36 34 15 / 0.35);
   border-radius: 50%;
 }
 .bg-logo { position: relative; display: block; width: 100%; height: 100%; }
@@ -189,34 +102,53 @@
 }
 .bg-tag:focus-visible { outline: 3px solid var(--color-pink, #f675b4); outline-offset: 2px; }
 
-/* the print on the front */
+.bg-front {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: calc(var(--bw) * 1.08);
+  padding: calc(var(--bw) * 0.12) calc(var(--bw) * 0.08) calc(var(--bw) * 0.09);
+  color: var(--bag-text);
+  text-align: center;
+  /* folded top hem and soft shading toward the sides and bottom */
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.22) 0 calc(var(--bw) * 0.055), rgb(36 34 15 / 0.08) calc(var(--bw) * 0.055) calc(var(--bw) * 0.062), transparent 0),
+    linear-gradient(90deg, rgb(36 34 15 / 0.035), transparent 7% 90%, rgb(36 34 15 / 0.05)),
+    linear-gradient(180deg, transparent 70%, rgb(36 34 15 / 0.05)),
+    var(--bag);
+  border-radius: 2px 2px 4px 4px;
+  box-shadow: inset 0 0 0 1px rgb(36 34 15 / 0.06);
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
 .bg-mark {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: clamp(8px, calc(var(--bw) * 0.048), 11px);
+  font-size: clamp(8px, calc(var(--bw) * 0.05), 11px);
   font-weight: 600;
-  letter-spacing: 0.34em;
-  opacity: 0.85;
+  letter-spacing: 0.32em;
+  opacity: 0.8;
 }
-.bg-mark svg { width: 8px; height: 8px; fill: var(--color-pink, #f675b4); }
+.bg-mark svg { width: 9px; height: 9px; fill: var(--color-pink, #f675b4); }
 .bg-kicker {
   margin-top: auto;
   padding: 3px 9px;
-  border: 1px solid color-mix(in oklab, var(--bag-text) 30%, transparent);
+  border: 1px solid color-mix(in oklab, var(--bag-text) 35%, transparent);
   border-radius: 999px;
-  font-size: clamp(8px, calc(var(--bw) * 0.042), 10px);
+  font-size: clamp(8px, calc(var(--bw) * 0.044), 10px);
   font-weight: 600;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  opacity: 0.85;
 }
 .bg-name {
   margin: calc(var(--bw) * 0.05) 0 auto;
   max-width: 100%;
   font-family: var(--font-display);
   /* as large as the bag allows, smaller for long names */
-  font-size: min(calc(var(--bw) * 0.17), calc(var(--bw) * 1.55 / var(--chars)));
+  font-size: min(calc(var(--bw) * 0.16), calc(var(--bw) * 1.55 / var(--chars)));
   line-height: 0.95;
   text-transform: uppercase;
   white-space: nowrap;
@@ -227,53 +159,47 @@
   gap: 6px;
   font-size: clamp(10px, calc(var(--bw) * 0.05), 12px);
   font-weight: 500;
-  opacity: 0.78;
-  transition: gap 0.3s ease, opacity 0.3s ease;
+  white-space: nowrap;
+  opacity: 0.8;
 }
 .bg-shadow {
-  position: absolute;
-  left: 2%;
-  right: -6%;
-  bottom: 6px;
-  height: 16px;
+  display: block;
+  height: 14px;
+  margin: 4px 6% 0;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(36 34 15 / 0.26), transparent);
-  transition: scale 0.55s ease, opacity 0.55s ease;
+  background: radial-gradient(closest-side, rgb(36 34 15 / 0.28), transparent);
+  transition: scale 0.5s ease, opacity 0.5s ease;
 }
 
-/* open: the bag lifts and tilts, the handles fall back, the brands fan out above it */
+/* open (hover on a computer, the first tap on a phone): the handle tips back and the brands fan out above it */
 .bg-unit.is-open .bg-tag,
 .bg-unit:focus-within .bg-tag {
-  translate: calc(-50% + var(--c) * var(--bw) * 0.27) calc(var(--bw) * -0.52 + var(--ac) * var(--bw) * 0.07);
+  translate: calc(-50% + var(--c) * var(--bw) * 0.27) calc(var(--bw) * -0.5 + var(--ac) * var(--bw) * 0.07);
   rotate: calc(var(--c) * 9deg);
   pointer-events: auto;
 }
-.bg-unit.is-open .bg-handle-front,
-.bg-unit:focus-within .bg-handle-front { rotate: -14deg; }
-.bg-unit.is-open .bg-handle-back,
-.bg-unit:focus-within .bg-handle-back { rotate: 12deg; }
+.bg-unit.is-open .bg-handle,
+.bg-unit:focus-within .bg-handle { rotate: -10deg; }
+.bg-unit.is-open .bg-bag { translate: 0 -4px; }
 @media (hover: hover) {
-  .bg-unit:hover .bg-bag { translate: 0 -6px; rotate: -1.5deg; }
-  .bg-unit:hover .bg-shadow { scale: 0.86; opacity: 0.65; }
+  .bg-unit:hover .bg-bag { translate: 0 -6px; }
+  .bg-unit:hover .bg-shadow { scale: 0.88; opacity: 0.7; }
   .bg-unit:hover .bg-tag {
-    translate: calc(-50% + var(--c) * var(--bw) * 0.27) calc(var(--bw) * -0.52 + var(--ac) * var(--bw) * 0.07);
+    translate: calc(-50% + var(--c) * var(--bw) * 0.27) calc(var(--bw) * -0.5 + var(--ac) * var(--bw) * 0.07);
     rotate: calc(var(--c) * 9deg);
     pointer-events: auto;
   }
-  .bg-unit:hover .bg-handle-front { rotate: -14deg; }
-  .bg-unit:hover .bg-handle-back { rotate: 12deg; }
-  .bg-unit:hover .bg-count { gap: 10px; opacity: 1; }
-  .bg-tag:hover { box-shadow: inset 0 0 0 1px rgb(36 34 15 / 0.12), 0 0 0 2px var(--color-pink, #f675b4), 0 16px 24px -12px rgb(36 34 15 / 0.5); }
+  .bg-unit:hover .bg-handle { rotate: -10deg; }
+  .bg-tag:hover { box-shadow: inset 0 0 0 1px rgb(36 34 15 / 0.14), 0 0 0 2px var(--color-pink, #f675b4), 0 14px 22px -10px rgb(36 34 15 / 0.5); }
 }
 .bg-front:focus-visible { outline: 3px solid var(--color-pink, #f675b4); outline-offset: 3px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .bg-bag, .bg-tag, .bg-handle, .bg-shadow, .bg-count { transition: none; }
+  .bg-bag, .bg-tag, .bg-handle, .bg-shadow { transition: none; }
 }
 
 /* small bags (many categories, or a phone): keep the name and the count, drop the small print */
 @container bag (max-width: 140px) {
   .bg-kicker { display: none; }
   .bg-count-word { display: none; }
-  .bg-count { white-space: nowrap; }
 }

@@ -9,8 +9,6 @@ import { getUpcomingLaunch } from "@/lib/settings";
 
 export default async function Home() {
   const [categories, brands, countdown] = await Promise.all([getHomeCategories(), getActiveBrands(), getUpcomingLaunch()]);
-  const names = categories.map((c) => c.name.toLowerCase());
-  const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names.at(-1)}` : (names[0] ?? "");
 
   return (
     <>
@@ -55,7 +53,7 @@ export default async function Home() {
           <p className="max-w-sm text-sm leading-relaxed text-muted">
             Each bag is a category.{" "}
             <span className="hidden md:inline">Hover one to see the brands inside, then pick a brand, or open the bag to see them all. </span>
-            <span className="md:hidden">Tap a brand, or the bag to see them all. </span>
+            <span className="md:hidden">Tap a bag to see the brands inside, tap again to open it. </span>
             One checkout for everything.
           </p>
         </div>
@@ -68,24 +66,6 @@ export default async function Home() {
         ) : (
           <BagShelf items={categories.map((c) => ({ slug: c.slug, name: c.name, color: c.color, brands: c.brands.map((b) => ({ slug: b.slug, name: b.name, logo: b.logo })) }))} />
         )}
-      </section>
-
-      {/* How it works */}
-      <section className="wrap pt-24 md:pt-32" aria-labelledby="how-title">
-        <h2 id="how-title" className="eyebrow mb-10 text-muted">How VYBECAI works</h2>
-        <ol className="grid grid-cols-1 gap-10 border-t border-line pt-10 md:grid-cols-3 md:gap-8">
-          {[
-            ["Pick a category", list ? `${list[0].toUpperCase()}${list.slice(1)}.` : "Choose where to start."],
-            ["Choose your brands", "See every local brand in that category, each in its own style."],
-            ["One bag, one checkout", "Mix brands freely. Pay cash on delivery — no account needed."],
-          ].map(([t, d], i) => (
-            <li key={t}>
-              <span className="font-display text-5xl text-pink">{i + 1}</span>
-              <h3 className="mt-4 text-lg font-semibold">{t}</h3>
-              <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted">{d}</p>
-            </li>
-          ))}
-        </ol>
       </section>
     </>
   );
