@@ -34,7 +34,7 @@ export default async function Overview({ searchParams }: PageProps<"/admin">) {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <Stat label="Sales (all brands)" value={egp(s.totals.gmv)} hint="Products only, before delivery" />
-        <Stat label="VYBECAI earnings" value={egp(s.totals.commission)} hint="Commission from every brand" />
+        <Stat label="VYBECAI earnings" value={egp(s.totals.commission)} hint="Commission from every brand, after discount codes" />
         <Stat label="Orders" value={s.totals.orders.toLocaleString("en-US")} hint={`${s.totals.units} items sold`} />
         <Stat label="Average order" value={egp(aov)} hint={`Delivery fees: ${egp(s.totals.shipping)}`} />
       </div>

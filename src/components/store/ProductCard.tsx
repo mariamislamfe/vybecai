@@ -2,10 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { egp } from "@/lib/format";
 import type { ProductCard as Card } from "@/lib/catalog";
+import WishButton from "./WishButton";
 
 export default function ProductCard({ p, showBrand = true, priority = false }: { p: Card; showBrand?: boolean; priority?: boolean }) {
   const onSale = p.compareAt && p.compareAt > p.price;
   return (
+    <div className="relative">
     <Link href={`/p/${p.slug}`} className="group block">
       <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-paper">
         {p.image ? (
@@ -44,6 +46,9 @@ export default function ProductCard({ p, showBrand = true, priority = false }: {
         </p>
       </div>
     </Link>
+    {/* outside the link: a button can't sit inside one */}
+    <WishButton id={p.id} name={p.name} />
+    </div>
   );
 }
 

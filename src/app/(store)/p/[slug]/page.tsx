@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import AddToBag from "@/components/store/AddToBag";
+import WishButton from "@/components/store/WishButton";
 import Gallery from "@/components/store/Gallery";
 import { OptionProvider } from "@/components/store/ProductOptions";
 import { ProductGrid } from "@/components/store/ProductCard";
@@ -51,9 +52,12 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
             <span className="size-2.5 rounded-full" style={{ background: p.brand.accent }} />
             {p.brand.name}
           </Link>
-          <h1 className="mt-2 text-[clamp(30px,3.6vw,48px)] leading-[1.02] font-semibold tracking-[-0.015em] break-words" style={{ fontStretch: "110%" }}>
-            {p.name}
-          </h1>
+          <div className="mt-2 flex items-start justify-between gap-4">
+            <h1 className="min-w-0 text-[clamp(30px,3.6vw,48px)] leading-[1.02] font-semibold tracking-[-0.015em] break-words" style={{ fontStretch: "110%" }}>
+              {p.name}
+            </h1>
+            <WishButton id={p.id} name={p.name} variant="page" />
+          </div>
           <div className="mt-6">
             <AddToBag
               product={{ id: p.id, slug: p.slug, name: p.name }}

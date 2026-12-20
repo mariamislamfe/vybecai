@@ -1,6 +1,6 @@
 import "server-only";
 import crypto from "node:crypto";
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, eq, gte, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { GOVERNORATES } from "./format";
@@ -28,11 +28,12 @@ export const checkoutSchema = z.object({
   city: z.string().trim().min(2, "Enter your city or area.").max(60),
   address: z.string().trim().min(6, "Enter your street address.").max(300),
   notes: z.string().trim().max(500).optional(),
+  code: z.string().trim().max(30).optional(),
 });
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
 
 export class CheckoutError extends Error {
-  constructor(message: string, public code: "stock" | "empty" | "invalid" = "invalid") {
+  constructor(message: string, public code: "stock" | "empty" | "invalid" | "coupon" = "invalid") {
     super(message);
   }
 }
@@ -40,7 +41,7 @@ export class CheckoutError extends Error {
 type PlacedOrder = typeof schema.orders.$inferSelect;
 
 /**
- * Prices, totals, commission and shipping are recomputed from the database.
+ * Prices, totals, commission, shipping and any discount code are recomputed from the database.
  * Stock is decremented with a conditional UPDATE, so two buyers can't both get the last piece.
  * The idempotency key makes a double click or a retried request return the same order.
  */
@@ -48,7 +49,8 @@ export async function placeOrder(input: CheckoutInput, customerId: string | null
   const existing = await db.query.orders.findFirst({ where: eq(schema.orders.idempotencyKey, input.idempotencyKey) });
   if (existing) return { order: existing, created: false };
 
-  const quote = await quoteCart(input.lines);
+  const quote = await quoteCart(input.lines, input.code || undefined);
+  if (quote.couponError) throw new CheckoutError(quote.couponError, "coupon");
   if (quote.missing.length || quote.lines.some((l) => l.issue)) {
     throw new CheckoutError("Some items in your bag changed. Review your bag and try again.", "stock");
   }
@@ -63,6 +65,22 @@ export async function placeOrder(input: CheckoutInput, customerId: string | null
           .where(and(eq(schema.variants.id, l.variantId), gte(schema.variants.stock, l.quantity)))
           .returning({ id: schema.variants.id });
         if (!updated.length) throw new CheckoutError(`${l.productName} (${l.variantName}) just sold out.`, "stock");
+      }
+
+      // one more use of the code, unless it has just run out
+      if (quote.coupon) {
+        const used = await tx
+          .update(schema.coupons)
+          .set({ usedCount: sql`${schema.coupons.usedCount} + 1` })
+          .where(
+            and(
+              eq(schema.coupons.id, quote.coupon.id),
+              eq(schema.coupons.active, true),
+              or(isNull(schema.coupons.maxUses), lt(schema.coupons.usedCount, schema.coupons.maxUses)),
+            ),
+          )
+          .returning({ id: schema.coupons.id });
+        if (!used.length) throw new CheckoutError("This code has just been fully used.", "coupon");
       }
 
       const [{ value }] = await tx
@@ -103,6 +121,8 @@ export async function placeOrder(input: CheckoutInput, customerId: string | null
           notes: input.notes || null,
           subtotal: quote.subtotal,
           shipping: quote.shipping,
+          discount: quote.discount,
+          couponCode: quote.coupon?.code ?? null,
           total: quote.total,
           commission: items.reduce((s, i) => s + i.commission, 0),
         })

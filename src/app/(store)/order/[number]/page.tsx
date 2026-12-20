@@ -82,6 +82,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
 
       <dl className="mt-8 ms-auto max-w-xs space-y-2 text-sm">
         <div className="flex justify-between"><dt>Subtotal</dt><dd dir="ltr">{egp(order.subtotal)}</dd></div>
+        {order.discount > 0 && <div className="flex justify-between text-ok"><dt>Code <span dir="ltr">{order.couponCode}</span></dt><dd dir="ltr">−{egp(order.discount)}</dd></div>}
         <div className="flex justify-between"><dt>Delivery</dt><dd dir="ltr">{order.shipping === 0 ? "Free" : egp(order.shipping)}</dd></div>
         <div className="flex justify-between border-t border-line pt-3 text-base font-semibold"><dt>Total (cash)</dt><dd dir="ltr">{egp(order.total)}</dd></div>
       </dl>

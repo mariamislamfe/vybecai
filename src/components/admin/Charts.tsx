@@ -5,14 +5,18 @@ import { egp } from "@/lib/format";
 
 export function DailyBars({ data, days, since }: { data: { day: string; gmv: number; n: number }[]; days: number; since: Date }) {
   const byDay = new Map(data.map((d) => [d.day, d]));
+  // one bar per Cairo day, from the start of the period up to and including today
+  const cairoDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" });
   const series: { day: string; gmv: number; n: number }[] = [];
-  for (let i = 0; i < days; i++) {
-    const d = new Date(since.getTime() + i * 86400000);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const today = cairoDay.format(new Date());
+  for (let i = 0; i <= days + 1; i++) {
+    const key = cairoDay.format(new Date(since.getTime() + i * 86400000));
+    if (series.at(-1)?.day === key) continue;
     series.push(byDay.get(key) ?? { day: key, gmv: 0, n: 0 });
+    if (key === today) break;
   }
   const max = Math.max(1, ...series.map((s) => s.gmv));
-  const fmt = (k: string) => new Date(k + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const fmt = (k: string) => new Date(k + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
   const ticks = [0, Math.floor((series.length - 1) / 2), series.length - 1];
 
   return (

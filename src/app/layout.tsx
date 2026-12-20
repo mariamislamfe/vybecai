@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import Script from "next/script";
+import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
 /* Every page reads the database or the session; render on request. */
@@ -22,9 +23,11 @@ const anton = localFont({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.SITE_URL || "http://localhost:3000"),
+  metadataBase: new URL(siteUrl()),
   title: { default: "VYBECAI — Your world, your vybe", template: "%s · VYBECAI" },
   description: "Egypt's local brands in one place. Perfumes, streetwear, gymwear and supplements — one bag, one checkout.",
+  openGraph: { type: "website", siteName: "VYBECAI", locale: "en_EG" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

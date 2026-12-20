@@ -211,3 +211,11 @@ export async function getActiveBrands() {
     .where(eq(brands.active, true))
     .orderBy(asc(brands.name));
 }
+
+/** The products in a shopper's wishlist, in the order given (newest saved first). Hidden or deleted ones drop out. */
+export async function getCardsByIds(ids: string[]): Promise<ProductCard[]> {
+  if (!ids.length) return [];
+  const list = await cards(and(inArray(products.id, ids), eq(products.active, true)));
+  const at = new Map(ids.map((id, i) => [id, i]));
+  return list.sort((a, b) => (at.get(a.id) ?? 0) - (at.get(b.id) ?? 0));
+}

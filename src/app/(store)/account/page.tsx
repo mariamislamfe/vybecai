@@ -22,7 +22,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
           <p className="mt-6 max-w-sm text-sm text-muted">
             Totally optional. You can check out as a guest any time — an account just saves your address and keeps your orders in one place.
           </p>
-          <Link href="/" className="link-underline mt-6 inline-block text-sm">Continue shopping as a guest</Link>
+          <Link href="/" className="link-underline mt-4 inline-flex min-h-11 items-center text-sm">Continue shopping as a guest</Link>
         </div>
         <AuthForms next={next} />
       </div>

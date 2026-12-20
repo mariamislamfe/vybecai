@@ -6,10 +6,21 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import Logo from "./Logo";
 import { useCart } from "./CartProvider";
-import { ArrowIcon, BagIcon, CloseIcon, MenuIcon, SearchIcon, UserIcon } from "./Icons";
+import { ArrowIcon, BagIcon, CloseIcon, HeartIcon, MenuIcon, SearchIcon, UserIcon } from "./Icons";
+import { useWishlist } from "./wishlist";
 import type { NavCategory } from "@/lib/catalog";
 
+/* written out in full so the stylesheet keeps every class */
+const BP = {
+  lg: { hide: "lg:hidden", flex: "lg:flex", block: "lg:block" },
+  xl: { hide: "xl:hidden", flex: "xl:flex", block: "xl:block" },
+  xxl: { hide: "2xl:hidden", flex: "2xl:flex", block: "2xl:block" },
+};
+
 export default function Header({ categories, signedIn }: { categories: NavCategory[]; signedIn: boolean }) {
+  const wished = useWishlist().length;
+  // the full menu needs room: with many categories it waits for a wider screen and uses ☰ until then
+  const bp = categories.length <= 4 ? BP.lg : categories.length <= 7 ? BP.xl : BP.xxl;
   const pathname = usePathname();
   const router = useRouter();
   const { count, ready, setOpen } = useCart();
@@ -75,7 +86,7 @@ export default function Header({ categories, signedIn }: { categories: NavCatego
       }`}
     >
       <div className="wrap flex h-[68px] items-center justify-between gap-4">
-        <div className="flex items-center gap-2 lg:hidden">
+        <div className={`flex items-center gap-2 ${bp.hide}`}>
           <button className="grid size-11 place-items-center rounded-full hover:bg-ink/5" aria-label={menu ? "Close menu" : "Open menu"} aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
             {menu ? <CloseIcon /> : <MenuIcon />}
           </button>
@@ -85,7 +96,7 @@ export default function Header({ categories, signedIn }: { categories: NavCatego
           <Logo size={24} />
         </Link>
 
-        <nav aria-label="Categories" className="hidden flex-1 justify-center gap-9 lg:flex">
+        <nav aria-label="Categories" className={`hidden flex-1 justify-center gap-7 2xl:gap-9 ${bp.flex}`}>
           {categories.map((c) => {
             const active = pathname.startsWith(`/c/${c.slug}`);
             const lit = active || peek === c.slug;
@@ -112,6 +123,12 @@ export default function Header({ categories, signedIn }: { categories: NavCatego
           <Link href="/account" className="hidden size-11 place-items-center rounded-full hover:bg-ink/5 sm:grid" aria-label={signedIn ? "Your account" : "Sign in (optional)"}>
             <UserIcon />
           </Link>
+          <Link href="/wishlist" className="relative grid size-11 place-items-center rounded-full hover:bg-ink/5" aria-label={`Wishlist, ${wished} saved`}>
+            <HeartIcon />
+            {wished > 0 && (
+              <span className="absolute end-1 top-1 grid min-w-[18px] place-items-center rounded-full bg-ink px-1 text-[10px] leading-[18px] font-bold text-white">{wished}</span>
+            )}
+          </Link>
           <button className="relative grid size-11 place-items-center rounded-full hover:bg-ink/5" aria-label={`Bag, ${count} item${count === 1 ? "" : "s"}`} onClick={() => setOpen(true)}>
             <BagIcon />
             {ready && count > 0 && (
@@ -125,7 +142,7 @@ export default function Header({ categories, signedIn }: { categories: NavCatego
       <div
         id="nav-peek"
         onMouseEnter={() => clearTimeout(peekTimer.current)}
-        className={`absolute inset-x-0 top-full hidden overflow-hidden border-t border-line bg-white shadow-[0_30px_60px_-40px_rgb(36_34_15/.35)] transition-[opacity,translate,visibility] duration-300 ease-[var(--ease-out-expo)] lg:block ${
+        className={`absolute inset-x-0 top-full hidden overflow-hidden border-t border-line bg-white shadow-[0_30px_60px_-40px_rgb(36_34_15/.35)] transition-[opacity,translate,visibility] duration-300 ease-[var(--ease-out-expo)] ${bp.block} ${
           peeked ? "visible translate-y-0 opacity-100" : "invisible -translate-y-2 opacity-0"
         }`}
       >
@@ -187,7 +204,7 @@ export default function Header({ categories, signedIn }: { categories: NavCatego
       )}
 
       {menu && (
-        <nav aria-label="Menu" className="h-[calc(100dvh-68px)] overflow-y-auto border-t border-line bg-white lg:hidden">
+        <nav aria-label="Menu" className={`h-[calc(100dvh-68px)] overflow-y-auto border-t border-line bg-white ${bp.hide}`}>
           <ul className="wrap py-6">
             {categories.map((c) => {
               const open = expanded === c.slug;
@@ -236,9 +253,12 @@ export default function Header({ categories, signedIn }: { categories: NavCatego
                 </li>
               );
             })}
-            <li className="pt-6">
+            <li className="flex flex-wrap gap-x-8 pt-6">
               <Link href="/account" className="eyebrow inline-flex min-h-11 items-center gap-2">
                 <UserIcon /> {signedIn ? "Your account" : "Sign in · optional"}
+              </Link>
+              <Link href="/wishlist" className="eyebrow inline-flex min-h-11 items-center gap-2">
+                <HeartIcon /> Wishlist{wished > 0 ? ` (${wished})` : ""}
               </Link>
             </li>
           </ul>

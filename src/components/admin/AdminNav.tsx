@@ -14,6 +14,7 @@ const OWNER = [
   ["/admin/brands", "Brands"],
   ["/admin/categories", "Categories"],
   ["/admin/customers", "Customers"],
+  ["/admin/coupons", "Discount codes"],
   ["/admin/notifications", "Notifications"],
   ["/admin/settings", "Settings"],
 ] as const;

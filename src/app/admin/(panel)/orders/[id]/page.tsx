@@ -52,9 +52,11 @@ export default async function OrderDetail({ params }: PageProps<"/admin/orders/[
           <Card>
             <dl className="ms-auto max-w-xs space-y-2 text-sm">
               <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd dir="ltr">{egp(o.subtotal)}</dd></div>
-              <div className="flex justify-between"><dt className="text-muted">Delivery</dt><dd dir="ltr">{egp(o.shipping)}</dd></div>
+              {o.discount > 0 && <div className="flex justify-between"><dt className="text-muted">Code <span dir="ltr">{o.couponCode}</span></dt><dd dir="ltr">−{egp(o.discount)}</dd></div>}
+              <div className="flex justify-between"><dt className="text-muted">Delivery</dt><dd dir="ltr">{o.shipping === 0 ? `Free${o.couponCode && o.discount === 0 ? ` (code ${o.couponCode})` : ""}` : egp(o.shipping)}</dd></div>
               <div className="flex justify-between border-t border-line pt-2 font-semibold"><dt>Customer pays (cash)</dt><dd dir="ltr">{egp(o.total)}</dd></div>
-              <div className="flex justify-between pt-2 text-ok"><dt>VYBECAI earnings</dt><dd dir="ltr">{egp(o.commission)}</dd></div>
+              <div className="flex justify-between pt-2 text-ok"><dt>VYBECAI earnings</dt><dd dir="ltr">{egp(o.commission - o.discount)}</dd></div>
+              {o.discount > 0 && <p className="text-xs text-muted">The code&apos;s discount comes out of VYBECAI&apos;s commission; each brand still gets its full share.</p>}
             </dl>
           </Card>
         </div>

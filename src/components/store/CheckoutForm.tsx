@@ -14,7 +14,12 @@ type Customer = { name: string; email: string; phone: string; governorate: strin
 export default function CheckoutForm({ governorates, customer }: { governorates: string[]; customer: Customer | null }) {
   const router = useRouter();
   const { items, ready, clear } = useCart();
-  const { quote } = useQuote();
+  // the discount code: what's typed, and what's been applied (checked by the server with the bag)
+  const [codeInput, setCodeInput] = useState("");
+  const [code, setCode] = useState("");
+  const { quote, loading: quoting, error: quoteError } = useQuote(true, code);
+  const applied = quote?.coupon ?? null;
+  const codeError = code ? (quote?.couponError ?? (quoteError && !quoting ? quoteError : null)) : null;
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -69,6 +74,7 @@ export default function CheckoutForm({ governorates, customer }: { governorates:
           city: get("city"),
           address: get("address"),
           notes: get("notes") || undefined,
+          code: applied?.code,
           createAccount: !customer && createAccount ? true : undefined,
           password: !customer && createAccount ? (fd.get("password")?.toString() ?? "") : undefined,
         }),
@@ -78,6 +84,7 @@ export default function CheckoutForm({ governorates, customer }: { governorates:
         setError(data.error || "We couldn't place your order. Please try again.");
         setFieldErrors(data.fieldErrors || {});
         if (data.code === "stock") router.refresh();
+        if (data.code === "coupon") setCode("");
         setSubmitting(false);
         inFlight.current = false;
         const first = Object.keys(data.fieldErrors || {})[0];
@@ -226,9 +233,51 @@ export default function CheckoutForm({ governorates, customer }: { governorates:
               </ul>
               <dl className="mt-6 space-y-2 border-t border-line pt-5 text-sm">
                 <div className="flex justify-between"><dt>Subtotal</dt><dd dir="ltr">{egp(quote.subtotal)}</dd></div>
+                {applied && quote.discount > 0 && (
+                  <div className="flex justify-between text-ok"><dt>Code <span dir="ltr">{applied.code}</span></dt><dd dir="ltr">−{egp(quote.discount)}</dd></div>
+                )}
                 <div className="flex justify-between"><dt>Delivery</dt><dd dir="ltr">{quote.shipping === 0 ? "Free" : egp(quote.shipping)}</dd></div>
                 <div className="flex justify-between pt-3 text-base font-semibold"><dt>Total</dt><dd dir="ltr">{egp(quote.total)}</dd></div>
               </dl>
+
+              {/* discount code */}
+              <div className="mt-5 border-t border-line pt-5">
+                {applied ? (
+                  <div className="flex min-h-11 items-center justify-between gap-3 rounded-xl bg-ok/10 px-4 text-sm">
+                    <span><span className="font-semibold" dir="ltr">{applied.code}</span> <span className="text-muted">· {applied.label}</span></span>
+                    <button type="button" onClick={() => { setCode(""); setCodeInput(""); }} className="min-h-11 text-xs underline">Remove</button>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="label" htmlFor="f-code">Discount code <span className="font-normal text-muted normal-case">(optional)</span></label>
+                    <div className="flex gap-2">
+                      <input
+                        id="f-code"
+                        value={codeInput}
+                        onChange={(e) => setCodeInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            if (codeInput.trim()) setCode(codeInput.trim());
+                          }
+                        }}
+                        maxLength={30}
+                        dir="ltr"
+                        autoCapitalize="characters"
+                        autoComplete="off"
+                        spellCheck={false}
+                        aria-invalid={codeError ? true : undefined}
+                        aria-describedby={codeError ? "e-code" : undefined}
+                        className="field min-w-0 flex-1 text-start uppercase"
+                      />
+                      <button type="button" disabled={!codeInput.trim() || (quoting && !!code)} onClick={() => setCode(codeInput.trim())} className="btn btn-ghost min-h-11 shrink-0 px-5">
+                        {quoting && code ? "…" : "Apply"}
+                      </button>
+                    </div>
+                    {codeError && <p id="e-code" role="alert" className="mt-1.5 text-xs text-bad">{codeError}</p>}
+                  </div>
+                )}
+              </div>
             </>
           )}
           {error && (

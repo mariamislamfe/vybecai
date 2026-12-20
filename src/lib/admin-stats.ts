@@ -20,7 +20,8 @@ export async function ownerOverview(days: number) {
       orders: sql<number>`count(*)::int`,
       gmv: sql<number>`coalesce(sum(${orders.subtotal}),0)::int`,
       shipping: sql<number>`coalesce(sum(${orders.shipping}),0)::int`,
-      commission: sql<number>`coalesce(sum(${orders.commission}),0)::int`,
+      // VYBECAI pays for discount codes out of its commission
+      commission: sql<number>`coalesce(sum(${orders.commission} - ${orders.discount}),0)::int`,
     })
     .from(orders)
     .where(inRange);
@@ -33,7 +34,8 @@ export async function ownerOverview(days: number) {
 
   const daily = await db
     .select({
-      day: sql<string>`to_char(date_trunc('day', ${orders.createdAt}), 'YYYY-MM-DD')`,
+      // days are Cairo days, like the chart's
+      day: sql<string>`to_char(${orders.createdAt} at time zone 'Africa/Cairo', 'YYYY-MM-DD')`,
       gmv: sql<number>`sum(${orders.subtotal})::int`,
       n: sql<number>`count(*)::int`,
     })

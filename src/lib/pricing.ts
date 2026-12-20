@@ -2,6 +2,7 @@ import "server-only";
 import { asc, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
+import { evaluateCoupon } from "./coupons";
 import { getSetting } from "./settings";
 
 /* The browser only ever sends variant ids and quantities. Everything with a price on it comes from here. */
@@ -36,13 +37,18 @@ export type Quote = {
   lines: QuotedLine[];
   missing: string[];
   subtotal: number;
+  /* money off from a discount code */
+  discount: number;
+  /* the code that applied, or why the one typed didn't */
+  coupon: { id: string; code: string; label: string } | null;
+  couponError: string | null;
   shipping: number;
   total: number;
   freeShippingOver: number;
   itemCount: number;
 };
 
-export async function quoteCart(input: CartLineInput[]): Promise<Quote> {
+export async function quoteCart(input: CartLineInput[], code?: string): Promise<Quote> {
   // merge duplicate variant lines
   const merged = new Map<string, number>();
   for (const l of input) merged.set(l.variantId, Math.min(20, (merged.get(l.variantId) ?? 0) + l.quantity));
@@ -102,13 +108,28 @@ export async function quoteCart(input: CartLineInput[]): Promise<Quote> {
   }
 
   const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0);
-  const shipping = subtotal === 0 ? 0 : store.freeShippingOver > 0 && subtotal >= store.freeShippingOver ? 0 : store.shippingFee;
+  let shipping = subtotal === 0 ? 0 : store.freeShippingOver > 0 && subtotal >= store.freeShippingOver ? 0 : store.shippingFee;
+
+  let discount = 0;
+  let coupon: Quote["coupon"] = null;
+  let couponError: string | null = null;
+  if (code && subtotal > 0) {
+    const c = await evaluateCoupon(code, subtotal);
+    if (c.ok) {
+      discount = c.discount;
+      if (c.freeShipping) shipping = 0;
+      coupon = { id: c.id, code: c.code, label: c.label };
+    } else couponError = c.error;
+  }
   return {
     lines,
     missing,
     subtotal,
+    discount,
+    coupon,
+    couponError,
     shipping,
-    total: subtotal + shipping,
+    total: subtotal - discount + shipping,
     freeShippingOver: store.freeShippingOver,
     itemCount: lines.reduce((s, l) => s + Math.min(l.quantity, Math.max(0, l.stock)), 0),
   };

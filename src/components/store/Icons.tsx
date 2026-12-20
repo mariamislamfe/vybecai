@@ -10,6 +10,9 @@ export const BagIcon = ({ className = "size-5" }: P) => (
 export const UserIcon = ({ className = "size-5" }: P) => (
   <svg viewBox="0 0 24 24" aria-hidden="true" className={`${base} ${className}`} strokeWidth={1.6}><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>
 );
+export const HeartIcon = ({ className = "size-5", filled = false }: P & { filled?: boolean }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" className={`${filled ? base.replace("fill-none", "fill-current") : base} ${className}`} strokeWidth={1.6}><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20Z" /></svg>
+);
 export const MenuIcon = ({ className = "size-5" }: P) => (
   <svg viewBox="0 0 24 24" aria-hidden="true" className={`${base} ${className}`} strokeWidth={1.6}><path d="M4 7h16M4 12h16M4 17h16" /></svg>
 );

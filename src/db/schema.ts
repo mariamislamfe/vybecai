@@ -203,6 +203,9 @@ export const orders = pgTable(
     notes: text("notes"),
     subtotal: integer("subtotal").notNull(),
     shipping: integer("shipping").notNull(),
+    /* money off from a discount code (piasters), and which code it was */
+    discount: integer("discount").notNull().default(0),
+    couponCode: text("coupon_code"),
     total: integer("total").notNull(),
     commission: integer("commission").notNull(),
     paymentMethod: text("payment_method").notNull().default("COD"),
@@ -287,6 +290,28 @@ export const media = pgTable("media", {
 });
 
 /* Request limits shared by every server instance (fixed window per key). */
+export const COUPON_KINDS = ["PERCENT", "FIXED", "FREE_SHIPPING"] as const;
+export type CouponKind = (typeof COUPON_KINDS)[number];
+
+/* Discount codes, made in the dashboard. Checked and applied on the server only. */
+export const coupons = pgTable("coupons", {
+  id: id(),
+  /* stored in capitals; customers can type it in any case */
+  code: text("code").notNull().unique(),
+  kind: text("kind", { enum: COUPON_KINDS }).notNull(),
+  /* PERCENT: 1–90 · FIXED: piasters off · FREE_SHIPPING: unused (0) */
+  value: integer("value").notNull().default(0),
+  /* the bag must reach this before the code works (piasters, 0 = any) */
+  minSubtotal: integer("min_subtotal").notNull().default(0),
+  /* how many orders may use it in all (null = no limit) */
+  maxUses: integer("max_uses"),
+  usedCount: integer("used_count").notNull().default(0),
+  startsAt: timestamp("starts_at", { withTimezone: true }),
+  endsAt: timestamp("ends_at", { withTimezone: true }),
+  active: boolean("active").notNull().default(true),
+  createdAt: createdAt(),
+});
+
 export const rateLimits = pgTable("rate_limits", {
   key: text("key").primaryKey(),
   count: integer("count").notNull(),

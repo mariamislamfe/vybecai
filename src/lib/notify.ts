@@ -1,4 +1,5 @@
 import "server-only";
+import { siteUrl } from "./site";
 import { eq, inArray, or } from "drizzle-orm";
 import nodemailer from "nodemailer";
 import { db, schema, type Tx } from "@/db";
@@ -55,7 +56,7 @@ export async function sendOrderEmails(orderId: string) {
   });
   const lines = (items: typeof order.items) =>
     items.map((i) => `• ${i.quantity} × ${i.productName} (${i.variantName}) — ${i.brandName} — ${egp(i.lineTotal)}`).join("\n");
-  const site = process.env.SITE_URL || "";
+  const site = siteUrl();
 
   const ownerTo = [...new Set([...users.filter((u) => u.role === "OWNER").map((u) => u.email), ...store.notifyEmails])];
   const jobs: Promise<unknown>[] = [];
@@ -65,7 +66,7 @@ export async function sendOrderEmails(orderId: string) {
         from: SMTP_FROM,
         to: ownerTo,
         subject: `New order ${order.number} · ${egp(order.total)}`,
-        text: `${order.name} · ${order.phone}\n${order.address}, ${order.city}, ${order.governorate}\n\n${lines(order.items)}\n\nTotal ${egp(order.total)} (cash on delivery)\n${site}/admin/orders/${order.id}`,
+        text: `${order.name} · ${order.phone}\n${order.address}, ${order.city}, ${order.governorate}\n\n${lines(order.items)}${order.discount > 0 ? `\n\nCode ${order.couponCode}: −${egp(order.discount)}` : ""}\n\nTotal ${egp(order.total)} (cash on delivery)\n${site}/admin/orders/${order.id}`,
       }),
     );
   }

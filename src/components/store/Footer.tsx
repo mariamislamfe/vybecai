@@ -140,7 +140,7 @@ export default function Footer({ categories, contact, faq }: { categories: { slu
             </span>
             <span dir="ltr">
               Made by{" "}
-              <a href="https://www.instagram.com/websity.eg/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">
+              <a href="https://www.instagram.com/websity.eg/" target="_blank" rel="noopener noreferrer" className="relative underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-4 after:content-[''] hover:text-ink">
                 Websity
               </a>
             </span>

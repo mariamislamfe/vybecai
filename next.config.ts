@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
   /* A store is request-time everywhere (bag, stock, sessions); the previous caching model fits it. */
   cacheComponents: false,
   serverExternalPackages: ["@electric-sql/pglite", "sharp"],
+  /* the font and logo the link-preview pictures are drawn with */
+  outputFileTracingIncludes: { "/**/opengraph-image*": ["./src/og/*.ttf", "./src/og/*.png"] },
   images: {
     formats: ["image/avif", "image/webp"],
     localPatterns: [

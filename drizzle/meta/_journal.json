@@ -43,6 +43,13 @@
       "when": 1797440574239,
       "tag": "0005_category_bag_colour",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797780326764,
+      "tag": "0006_discount_codes",
+      "breakpoints": true
     }
   ]
 }
