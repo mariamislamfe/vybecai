@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import Hero from "@/components/store/Hero";
 import BagShelf from "@/components/store/BagShelf";
-import ZipShelf from "@/components/store/ZipShelf";
 import { Spark } from "@/components/store/Icons";
 import { getActiveBrands, getHomeCategories } from "@/lib/catalog";
 import { getUpcomingLaunch } from "@/lib/settings";
@@ -10,8 +9,6 @@ import { getUpcomingLaunch } from "@/lib/settings";
 
 export default async function Home() {
   const [categories, brands, countdown] = await Promise.all([getHomeCategories(), getActiveBrands(), getUpcomingLaunch()]);
-
-  const bagItems = categories.map((c) => ({ slug: c.slug, name: c.name, color: c.color, brands: c.brands.map((b) => ({ slug: b.slug, name: b.name, logo: b.logo })) }));
 
   return (
     <>
@@ -67,25 +64,9 @@ export default async function Home() {
             <p className="mt-2 text-sm text-muted">Check back soon.</p>
           </div>
         ) : (
-          <BagShelf items={bagItems} />
+          <BagShelf items={categories.map((c) => ({ slug: c.slug, name: c.name, color: c.color, brands: c.brands.map((b) => ({ slug: b.slug, name: b.name, logo: b.logo })) }))} />
         )}
       </section>
-
-      {/* two zip-bag versions of the categories, under the paper bags, to compare before choosing one */}
-      {categories.length > 0 && (
-        <>
-          <section className="wrap pt-24 md:pt-32" aria-labelledby="zip-title">
-            <p className="eyebrow flex items-center gap-2 text-muted"><Spark className="size-2.5 text-pink-deep" /> Option 2 · Duffel bags</p>
-            <h2 id="zip-title" className="display mt-3 text-[clamp(28px,4vw,56px)] [overflow-wrap:normal]">Unzip a category.</h2>
-            <div className="mt-6"><ZipShelf items={bagItems} variant="duffel" /></div>
-          </section>
-          <section className="wrap pt-24 md:pt-32" aria-labelledby="env-title">
-            <p className="eyebrow flex items-center gap-2 text-muted"><Spark className="size-2.5 text-pink-deep" /> Option 3 · Envelopes</p>
-            <h2 id="env-title" className="display mt-3 text-[clamp(28px,4vw,56px)] [overflow-wrap:normal]">Open an envelope.</h2>
-            <div className="mt-6"><ZipShelf items={bagItems} variant="envelope" /></div>
-          </section>
-        </>
-      )}
     </>
   );
 }
