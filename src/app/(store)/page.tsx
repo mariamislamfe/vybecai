@@ -27,7 +27,7 @@ export default async function Home() {
                     tabIndex={i >= brands.length ? -1 : 0}
                     aria-label={b.name}
                     title={b.name}
-                    className="flex h-16 items-center opacity-75 grayscale transition duration-300 hover:opacity-100 hover:grayscale-0"
+                    className="flex h-16 items-center opacity-75 brightness-[0.55] grayscale transition duration-300 hover:opacity-100 hover:brightness-100 hover:grayscale-0"
                   >
                     {b.logo ? (
                       <Image src={b.logo} alt="" width={144} height={64} className="h-14 w-36 object-contain" />

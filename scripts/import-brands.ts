@@ -10,6 +10,7 @@
  * sizes get STOCK_WHEN_AVAILABLE units; each brand should set real numbers in the dashboard.
  */
 import fs from "node:fs";
+import sharp from "sharp";
 import path from "node:path";
 import { eq, inArray } from "drizzle-orm";
 import { db, schema } from "../src/db";
@@ -191,6 +192,65 @@ function planSiwa(raw: Raw[]): Planned[] {
   });
 }
 
+/* ───────────────────────── Maison Abdulrahman (perfumes) ───────────────────────── */
+
+/* Their store lists the 10 ml of a scent as its own product; here each scent is one product
+   with all its sizes. "Roh 10ML" is the sample of "Rooh". Bundles are left out (seasonal). */
+const MA_ALIAS: Record<string, string> = { roh: "rooh" };
+const maBase = (t: string) => t.replace(/\s*10\s*ml$/i, "").replace(/\(\s+/g, "(").replace(/\s+\)/g, ")").replace(/\s+/g, " ").trim();
+const maKey = (t: string) => { const k = maBase(t).toLowerCase(); return MA_ALIAS[k] ?? k; };
+const maName = (t: string) => {
+  const b = maBase(t);
+  // ALL-CAPS titles read better in title case; mixed-case names stay as the brand wrote them
+  const fixed = b === b.toUpperCase() ? b.toLowerCase().replace(/(^|[\s(-])(\p{L})/gu, (_, a, c) => a + c.toUpperCase()) : b;
+  return fixed.charAt(0).toUpperCase() + fixed.slice(1);
+};
+
+function planMaison(raw: Raw[]): Planned[] {
+  const groups = new Map<string, Raw[]>();
+  for (const p of raw) {
+    if (p.v.length === 1 && /default title/i.test(p.v[0][0])) continue; // bundles
+    const k = maKey(p.t);
+    groups.set(k, [...(groups.get(k) ?? []), p]);
+  }
+  const out: Planned[] = [];
+  for (const list of groups.values()) {
+    // the full-size listing first: it has the scent's own photos and story
+    const main = list.find((p) => !/10\s*ml$/i.test(p.t)) ?? list[0];
+    const ordered = [main, ...list.filter((p) => p !== main)];
+    const sizes = new Map<number, { price: number; ok: boolean }>();
+    for (const p of ordered) for (const [title, price, , ok] of p.v) if (!sizes.has(ml(title))) sizes.set(ml(title), { price: EGP(price), ok });
+    const sorted = [...sizes.entries()].sort((a, b) => a[0] - b[0]);
+    const multi = sorted.length > 1;
+    const images: Planned["images"] = [];
+    // their own shots only: the bottle, the notes card and the portrait. The "Inspiration" card and the
+    // unnamed comparison shots put another house's bottle next to theirs, so they stay out.
+    const named = main.img.filter((u) => /MA-(Bottle|Notes|Portrait|Profile)-/i.test(u));
+    const own = named.length ? named : main.img.filter((u) => !/inspiration/i.test(u) && !/\.jpe?g$/i.test(u)).slice(0, 2);
+    for (const u of own.slice(0, 3)) images.push({ src: u, optionValue: null });
+    // the 10 ml vial, tied to that size
+    for (const p of ordered.filter((p) => p !== main)) {
+      const vial = p.img.find((u) => /10\s*-?ml/i.test(u) && !/atomizer/i.test(u)) ?? p.img[0];
+      if (vial && !images.some((i) => i.src === vial)) images.push({ src: vial, optionValue: multi ? "10 ml" : null });
+    }
+    const prices = sorted.map(([, v]) => v.price);
+    out.push({
+      name: maName(main.t),
+      slug: `maison-${slugify(maBase(main.t))}`,
+      description: clean(main.body || list.find((p) => p.body)?.body || ""),
+      optionName: "Size",
+      option2Name: null,
+      sizeGuide: null,
+      price: Math.min(...prices),
+      compareAt: null, // offers are set in the dashboard
+      featured: ordered.some((p) => p.tags.includes("Best seller")),
+      variants: sorted.map(([n, v]) => ({ name: `${n} ml`, option2: null, price: v.price, stock: v.ok ? STOCK_WHEN_AVAILABLE : 0 })),
+      images: images.slice(0, 6),
+    });
+  }
+  return out;
+}
+
 /* ───────────────────────── brands ───────────────────────── */
 
 const BRANDS = [
@@ -214,7 +274,35 @@ const BRANDS = [
     cover: null as string | null, // first editorial shot of the first perfume
     plan: planSiwa,
   },
+  {
+    key: "maison",
+    name: "Maison Abdulrahman",
+    description: "Extrait de parfum, made to obsess.",
+    accent: "#10113A",
+    category: "perfumes",
+    logo: "https://maisonabdulrahman.com/cdn/shop/files/WhatsApp_Image_2026-06-29_at_10.04.49_PM.jpg",
+    logoOnSolid: true, // their crest comes on a navy square; the strip and white tiles want the crest alone
+    cover: "https://maisonabdulrahman.com/cdn/shop/files/Creamy-Sun-New-Release-White.webp",
+    plan: planMaison,
+  },
 ];
+
+/* A logo delivered on a flat background colour (taken from the top-left pixel) becomes the same mark on
+   transparent: each pixel's alpha is how far it sits from that colour, and the colour is un-mixed from
+   the edges so they keep the mark's own colour. Then the empty border is trimmed. */
+async function dropSolidBackground(input: Buffer): Promise<Buffer> {
+  const { data, info } = await sharp(input).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const bg = [data[0], data[1], data[2]];
+  let span = 0;
+  for (let i = 0; i < data.length; i += 4) span = Math.max(span, Math.hypot(data[i] - bg[0], data[i + 1] - bg[1], data[i + 2] - bg[2]));
+  for (let i = 0; i < data.length; i += 4) {
+    const d = Math.hypot(data[i] - bg[0], data[i + 1] - bg[1], data[i + 2] - bg[2]);
+    const a = Math.max(0, Math.min(1, (d / span - 0.12) / 0.6));
+    for (let c = 0; c < 3; c++) data[i + c] = a > 0 ? Math.max(0, Math.min(255, Math.round(bg[c] + (data[i + c] - bg[c]) / Math.max(a, 0.35)))) : 0;
+    data[i + 3] = Math.round(a * 255);
+  }
+  return sharp(data, { raw: info }).trim({ threshold: 1 }).png().toBuffer();
+}
 
 const cache = path.join(process.cwd(), ".data", "import-cache");
 async function download(url: string): Promise<Buffer> {
@@ -250,6 +338,14 @@ const SECTIONS: Record<string, { names: string[]; pick: (p: { slug: string; name
     pick: (p, raw) => {
       const r = raw.find((x) => `siwa-${slugify(x.h || x.t)}` === p.slug);
       const a = r?.tags.find((t) => /^Audience:/i.test(t))?.split(":")[1]?.trim();
+      return a && ["Women", "Men", "Unisex"].includes(a) ? a : null;
+    },
+  },
+  maison: {
+    names: ["Women", "Men", "Unisex"],
+    pick: (p, raw) => {
+      const hit = raw.filter((x) => `maison-${slugify(maBase(x.t))}` === p.slug || maKey(x.t) === maKey(p.name));
+      const a = hit.flatMap((x) => x.tags).find((t) => /^Audience:/i.test(t))?.split(":")[1]?.trim();
       return a && ["Women", "Men", "Unisex"].includes(a) ? a : null;
     },
   },
@@ -299,7 +395,8 @@ async function main() {
   if (!cats.length) throw new Error("No categories. Run `npm run db:seed -- --launch` first.");
   const catId = (slug: string) => cats.find((c) => c.slug === slug)?.id ?? (() => { throw new Error(`No category ${slug}`); })();
 
-  for (const b of BRANDS) {
+  const only = [...args].find((a) => a.startsWith("--only="))?.slice(7);
+  for (const b of BRANDS.filter((x) => !only || x.key === only)) {
     const slug = slugify(b.name);
     const existing = await db.query.brands.findFirst({ where: eq(schema.brands.slug, slug), with: { products: { with: { images: true } } } });
     if (existing) {
@@ -312,7 +409,8 @@ async function main() {
 
     const raw: Raw[] = JSON.parse(fs.readFileSync(path.join(process.cwd(), "scripts", "brands", `${b.key}.raw.json`), "utf8")).products;
     const plan = b.plan(raw);
-    const logo = await storeImage(await download(b.logo), "brands", { maxEdge: 800, quality: 90 });
+    const logoFile = await download(b.logo);
+    const logo = await storeImage("logoOnSolid" in b && b.logoOnSolid ? await dropSolidBackground(logoFile) : logoFile, "brands", { maxEdge: 800, quality: 90 });
     const coverSrc = b.cover ?? plan.flatMap((p) => p.images).find((i) => /macro-editorial/.test(i.src))?.src ?? plan[0].images[0].src;
     const cover = await storeImage(await download(coverSrc), "brands");
     const [brand] = await db

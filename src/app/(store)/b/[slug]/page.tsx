@@ -51,8 +51,9 @@ export default async function BrandPage({ params, searchParams }: PageProps<"/b/
             <span className="relative h-20 w-36 shrink-0 overflow-hidden rounded-2xl border-4 border-white/80 bg-white md:h-28 md:w-48">
               {brand.logo && <Image src={brand.logo} alt={`${brand.name} logo`} fill sizes="192px" className="object-contain p-3" />}
             </span>
-            {/* the name gets its own line on phones, and words are never split */}
-            <div className="w-full min-w-0 md:w-auto md:flex-1">
+            {/* the name gets its own line on phones, and words are never split; a long name pushes the
+                description to the next line instead of running under it */}
+            <div className="w-full min-w-0 md:w-auto md:min-w-min md:flex-1">
               <p className="eyebrow opacity-80">On VYBECAI</p>
               <h1 className="mt-2 text-[clamp(34px,6vw,96px)] leading-[0.95] font-bold tracking-[-0.02em] [overflow-wrap:normal] [text-wrap:balance]" style={{ fontStretch: "112%" }}>
                 {brand.name}

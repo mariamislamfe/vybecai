@@ -28,7 +28,11 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
   const optionPhotos: Record<string, string> = {};
   for (const im of p.images) if (im.optionValue && !optionPhotos[im.optionValue]) optionPhotos[im.optionValue] = im.url;
   // before anything is chosen the gallery shows the first option that's in stock and has photos
-  const preview = p.variants.find((v) => v.stock > 0 && optionPhotos[v.name])?.name ?? p.variants.find((v) => optionPhotos[v.name])?.name ?? null;
+  // lead with an option's own photos only when most options have them (a colour per photo set);
+  // when just one size has a photo (e.g. a 10 ml sample vial), the main bottle shots lead
+  const names = [...new Set(p.variants.map((v) => v.name))];
+  const mostHavePhotos = names.filter((n) => optionPhotos[n]).length * 2 >= names.length;
+  const preview = !mostHavePhotos ? null : (p.variants.find((v) => v.stock > 0 && optionPhotos[v.name])?.name ?? p.variants.find((v) => optionPhotos[v.name])?.name ?? null);
   const images = p.images.map((i) => ({ id: i.id, url: i.url, width: i.width, height: i.height, optionValue: i.optionValue }));
 
   return (
