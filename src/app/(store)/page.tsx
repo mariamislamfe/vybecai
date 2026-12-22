@@ -52,8 +52,8 @@ export default async function Home() {
           </div>
           <p className="max-w-sm text-sm leading-relaxed text-muted">
             Each bag is a category.{" "}
-            <span className="hidden md:inline">Click a bag to see every brand inside, then pick one, or open the whole bag. </span>
-            <span className="md:hidden">Tap a bag to see the brands inside, tap again to open it. </span>
+            <span className="hidden md:inline">Open a bag and every brand inside comes out. Pick one, or shop the whole bag. </span>
+            <span className="md:hidden">Tap a bag and every brand inside comes out. </span>
             One checkout for everything.
           </p>
         </div>
