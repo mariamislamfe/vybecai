@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { lookFor, type CategoryLook } from "./categoryLook";
+import { lookFor } from "./categoryLook";
 import { ArrowIcon } from "./Icons";
 import "./bags.css";
 
@@ -16,64 +15,104 @@ export type BagCategory = {
   brands: { slug: string; name: string; logo: string | null }[];
 };
 
-const SHOWN = 3;
-
-const bagVars = (look: CategoryLook, name: string) => ({
-  ["--bag" as string]: look.bg,
-  ["--bag-soft" as string]: look.soft,
-  ["--bag-text" as string]: look.text,
-  ["--chars" as string]: Math.max(6, name.length),
-});
-
-const Mark = () => (
-  <span className="bg-mark" aria-hidden="true">
-    VYBECAI
-    <svg viewBox="-10 -10 20 20"><path d="M0-10C1-3 3-1 10 0 3 1 1 3 0 10-1 3-3 1-10 0-3-1-1-3 0-10Z" /></svg>
-  </span>
-);
+/** Where tag j of k sits once it is out of the bag: its column from the centre, and its row up from the bag. */
+function spot(j: number, k: number, cols: number) {
+  const row = Math.floor(j / cols);
+  const rows = Math.ceil(k / cols);
+  const inRow = row === rows - 1 ? k - row * cols : cols;
+  return { x: (j % cols) - (inRow - 1) / 2, y: rows - 1 - row };
+}
+/** Tags per row, on a computer and on a phone. */
+const wideCols = (k: number) => (k <= 3 ? k : k === 4 ? 2 : k <= 6 ? 3 : 4);
+const phoneCols = (k: number) => Math.min(k, 2);
 
 /**
  * Every category is a VYBECAI paper bag on the shelf, with its brands inside as tags.
- * Hovering a bag (computer) lifts a few tags out of it as a hint. Clicking or tapping a bag opens it:
- * the bag moves to the middle of the screen and every brand in it flies out of its opening as a card,
- * each one whole and readable however many there are. Closing puts them back in and the bag back on the shelf.
+ * On a computer, hovering a bag lifts every brand out of it, side by side and in rows, never on top of each other. On a phone it takes two taps:
+ * the first lifts the brands out, the second opens the category. A tag opens that brand in this category.
  */
 export default function BagShelf({ items }: { items: BagCategory[] }) {
-  const [open, setOpen] = useState<{ i: number; from: DOMRect } | null>(null);
-  const units = useRef<(HTMLLIElement | null)[]>([]);
+  const root = useRef<HTMLUListElement>(null);
+  const [open, setOpen] = useState<string | null>(null);
 
-  const close = useCallback(() => setOpen(null), []);
+  // a tap anywhere outside the shelf puts the brands back in their bag
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(null);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
+
+  // brands of a bag near the edge of the screen shift sideways just enough to stay on it
+  useEffect(() => {
+    const ul = root.current;
+    if (!ul) return;
+    const place = () => {
+      const screen = document.documentElement.clientWidth;
+      const wide = matchMedia("(min-width: 768px)").matches;
+      ul.querySelectorAll<HTMLElement>(":scope > .bg-unit").forEach((unit) => {
+        const tags = unit.querySelectorAll<HTMLElement>(".bg-tag");
+        if (!tags.length) return;
+        const cols = (wide ? wideCols : phoneCols)(tags.length);
+        const half = (cols * tags[0].offsetWidth + (cols - 1) * 8) / 2 + 10;
+        const r = unit.getBoundingClientRect();
+        const mid = r.left + r.width / 2;
+        const shift = Math.max(half - mid, 0) + Math.min(screen - half - mid, 0);
+        unit.style.setProperty("--shift", `${Math.round(shift)}px`);
+      });
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(ul);
+    return () => ro.disconnect();
+  }, [items]);
 
   if (!items.length) return null;
 
   return (
     <div className="bg-wrap">
-      <ul className="bg-row" aria-label="Categories" style={{ ["--n" as string]: items.length }}>
+      <ul ref={root} className="bg-row" aria-label="Categories" style={{ ["--n" as string]: items.length }}>
         {items.map((c, i) => {
           const look = lookFor(c.slug, i, c.color);
-          const tags = c.brands.slice(0, SHOWN);
-          const k = tags.length;
           const n = c.brands.length;
+          const isOpen = open === c.slug;
           return (
             <li
               key={c.slug}
-              ref={(el) => {
-                units.current[i] = el;
+              className={`bg-unit${isOpen ? " is-open" : ""}`}
+              style={{
+                ["--bag" as string]: look.bg,
+                ["--bag-soft" as string]: look.soft,
+                ["--bag-text" as string]: look.text,
+                ["--chars" as string]: Math.max(6, c.name.length),
               }}
-              className={`bg-unit${open?.i === i ? " is-away" : ""}`}
-              style={bagVars(look, c.name)}
             >
               <div className="bg-bag">
                 <span className="bg-inside" aria-hidden="true" />
                 <svg className="bg-handle" viewBox="0 0 100 44" aria-hidden="true">
                   <path d="M14 44C14 4 86 4 86 44" />
                 </svg>
-                <ul className="bg-tags" aria-hidden="true">
-                  {tags.map((b, j) => {
-                    const off = j - (k - 1) / 2;
+                <ul className="bg-tags" aria-label={`Brands in ${c.name}`}>
+                  {c.brands.map((b, j) => {
+                    const wide = spot(j, n, wideCols(n));
+                    const phone = spot(j, n, phoneCols(n));
                     return (
                       <li key={b.slug} className="contents">
-                        <span className="bg-tag" style={{ ["--c" as string]: off, ["--ac" as string]: Math.abs(off), ["--i" as string]: j }}>
+                        <Link
+                          href={`/b/${b.slug}?c=${c.slug}`}
+                          className="bg-tag"
+                          style={{
+                            ["--c" as string]: n === 1 ? 0 : (j % 3) - 1,
+                            ["--i" as string]: Math.min(j, 8),
+                            ["--wx" as string]: wide.x,
+                            ["--wy" as string]: wide.y,
+                            ["--px" as string]: phone.x,
+                            ["--py" as string]: phone.y,
+                          }}
+                          aria-label={`${b.name} in ${c.name}`}
+                        >
                           {b.logo ? (
                             <span className="bg-logo">
                               <Image src={b.logo} alt="" fill sizes="120px" className="object-contain" />
@@ -81,7 +120,7 @@ export default function BagShelf({ items }: { items: BagCategory[] }) {
                           ) : (
                             <span className="bg-tag-name">{b.name}</span>
                           )}
-                        </span>
+                        </Link>
                       </li>
                     );
                   })}
@@ -89,21 +128,34 @@ export default function BagShelf({ items }: { items: BagCategory[] }) {
                 <Link
                   href={`/c/${c.slug}`}
                   className="bg-front"
-                  aria-label={`${c.name}: ${n} brand${n === 1 ? "" : "s"}. Open the bag`}
-                  aria-haspopup="dialog"
+                  aria-label={`${c.name}: ${n} brand${n === 1 ? "" : "s"}`}
                   onClick={(e) => {
-                    // a plain click opens the bag here; ctrl/cmd-click still opens the category in a new tab
-                    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-                    e.preventDefault();
-                    const bag = units.current[i]?.querySelector(".bg-bag");
-                    if (bag) setOpen({ i, from: bag.getBoundingClientRect() });
+                    // touch screens: the first tap shows the brands, the second opens the category
+                    if (!isOpen && !matchMedia("(hover: hover)").matches) {
+                      e.preventDefault();
+                      setOpen(c.slug);
+                      // many brands stand taller than the space above the bag: scroll up just enough to clear the header
+                      const bag = e.currentTarget.closest<HTMLElement>(".bg-bag");
+                      const tag = bag?.querySelector<HTMLElement>(".bg-tag");
+                      if (!bag || !tag) return;
+                      const cols = (matchMedia("(min-width: 768px)").matches ? wideCols : phoneCols)(n);
+                      const top = bag.getBoundingClientRect().top + bag.offsetWidth * 0.5 - Math.ceil(n / cols) * (tag.offsetHeight + 8);
+                      if (top < 84) window.scrollBy({ top: top - 84, behavior: "smooth" });
+                    }
                   }}
                 >
-                  <Mark />
+                  <span className="bg-mark" aria-hidden="true">
+                    VYBECAI
+                    <svg viewBox="-10 -10 20 20"><path d="M0-10C1-3 3-1 10 0 3 1 1 3 0 10-1 3-3 1-10 0-3-1-1-3 0-10Z" /></svg>
+                  </span>
                   <span className="bg-kicker" aria-hidden="true">Category {String(i + 1).padStart(2, "0")}</span>
                   <span className="bg-name" aria-hidden="true">{c.name}</span>
                   <span className="bg-count" aria-hidden="true">
-                    {n} brand{n === 1 ? "" : "s"}<span className="bg-count-word">&nbsp;inside</span> <ArrowIcon className="size-3" />
+                    {isOpen ? (
+                      <><span className="bg-count-word">Tap again to&nbsp;</span>Open <ArrowIcon className="size-3" /></>
+                    ) : (
+                      <>{n} brand{n === 1 ? "" : "s"}<span className="bg-count-word">&nbsp;inside</span> <ArrowIcon className="size-3" /></>
+                    )}
                   </span>
                 </Link>
               </div>
@@ -112,165 +164,6 @@ export default function BagShelf({ items }: { items: BagCategory[] }) {
           );
         })}
       </ul>
-      {open && (
-        <BagStage
-          key={items[open.i].slug}
-          cat={items[open.i]}
-          index={open.i}
-          from={open.from}
-          onClosed={close}
-          returnTo={() => units.current[open.i]?.querySelector<HTMLElement>(".bg-front")}
-        />
-      )}
     </div>
-  );
-}
-
-/** The opened bag: centred at the bottom of the screen, its brands out of it and arranged above it. */
-function BagStage({
-  cat,
-  index,
-  from,
-  onClosed,
-  returnTo,
-}: {
-  cat: BagCategory;
-  index: number;
-  from: DOMRect;
-  onClosed: () => void;
-  returnTo: () => HTMLElement | null | undefined;
-}) {
-  const stage = useRef<HTMLDivElement>(null);
-  const closeBtn = useRef<HTMLButtonElement>(null);
-  const [phase, setPhase] = useState<"from" | "in" | "out">("from");
-  const look = lookFor(cat.slug, index, cat.color);
-  const n = cat.brands.length;
-
-  // where every piece starts: the bag where it sat on the shelf, each card squeezed into the bag's opening
-  useLayoutEffect(() => {
-    const root = stage.current;
-    if (!root) return;
-    const bag = root.querySelector<HTMLElement>(".bg-stage-bag .bg-bag");
-    const mouth = root.querySelector<HTMLElement>(".bg-stage-bag .bg-inside");
-    if (!bag || !mouth) return;
-    // measure everything where it ends up first: the cards come out of the bag's opening once it has landed
-    const to = bag.getBoundingClientRect();
-    const m = mouth.getBoundingClientRect();
-    const mx = m.left + m.width / 2;
-    const my = m.top + m.height / 2;
-    const cards = [...root.querySelectorAll<HTMLElement>(".bg-card")].map((card) => [card, card.getBoundingClientRect()] as const);
-    bag.style.setProperty("--fx", `${from.left - to.left}px`);
-    bag.style.setProperty("--fy", `${from.top - to.top}px`);
-    bag.style.setProperty("--fs", `${from.width / to.width}`);
-    for (const [card, r] of cards) {
-      card.style.setProperty("--fx", `${mx - (r.left + r.width / 2)}px`);
-      card.style.setProperty("--fy", `${my - (r.top + r.height / 2)}px`);
-    }
-    // apply the start positions now (with no transition), then let everything move in the next frame
-    void root.offsetWidth;
-    // (a timer as well as a frame, so it never waits on a tab the browser isn't drawing)
-    const go = () => setPhase((p) => (p === "from" ? "in" : p));
-    const f = requestAnimationFrame(go);
-    const t = setTimeout(go, 50);
-    return () => {
-      cancelAnimationFrame(f);
-      clearTimeout(t);
-    };
-  }, [from]);
-
-  const shut = useCallback(() => setPhase((p) => (p === "out" ? p : "out")), []);
-
-  // after the brands are back in the bag and the bag is back on the shelf, unmount
-  useEffect(() => {
-    if (phase !== "out") return;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const t = setTimeout(() => {
-      onClosed();
-      returnTo()?.focus({ preventScroll: true });
-    }, reduced ? 0 : 760);
-    return () => clearTimeout(t);
-  }, [phase, onClosed, returnTo]);
-
-  // Esc closes, the page underneath doesn't scroll, focus moves into the dialog
-  useEffect(() => {
-    const html = document.documentElement;
-    const before = html.style.overflow;
-    html.style.overflow = "hidden";
-    closeBtn.current?.focus({ preventScroll: true });
-    const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") shut();
-    };
-    document.addEventListener("keydown", esc);
-    return () => {
-      html.style.overflow = before;
-      document.removeEventListener("keydown", esc);
-    };
-  }, [shut]);
-
-  return createPortal(
-    <div
-      ref={stage}
-      className={`bg-stage is-${phase}`}
-      role="dialog"
-      aria-modal="true"
-      aria-label={`${cat.name}: ${n} brand${n === 1 ? "" : "s"}`}
-      style={bagVars(look, cat.name)}
-    >
-      <button type="button" className="bg-stage-scrim" aria-hidden="true" tabIndex={-1} onClick={shut} />
-      <div className="bg-stage-head">
-        <p className="bg-stage-title">
-          <span className="bg-stage-kicker">Category {String(index + 1).padStart(2, "0")}</span>
-          <span className="bg-stage-name">{cat.name}</span>
-          <span className="bg-stage-n">
-            {n} brand{n === 1 ? "" : "s"} inside
-          </span>
-        </p>
-        <button ref={closeBtn} type="button" className="bg-stage-close" onClick={shut} aria-label={`Close ${cat.name}`}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-        </button>
-      </div>
-
-      <div className="bg-stage-cards">
-        <ul className="bg-stage-grid" aria-label={`Brands in ${cat.name}`} style={{ ["--n" as string]: n }}>
-          {cat.brands.map((b, j) => (
-            <li key={b.slug} className="bg-card" style={{ ["--i" as string]: j, ["--r" as string]: `${((j * 7) % 5) * 6 - 12}deg` }}>
-              <Link href={`/b/${b.slug}?c=${cat.slug}`} className="bg-card-link">
-                <span className="bg-card-logo">
-                  {b.logo ? (
-                    <Image src={b.logo} alt="" fill sizes="160px" className="object-contain" />
-                  ) : (
-                    <span className="bg-card-initial" aria-hidden="true">{b.name.charAt(0)}</span>
-                  )}
-                </span>
-                <span className="bg-card-name">{b.name}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="bg-stage-foot">
-        <div className="bg-unit bg-stage-bag" aria-hidden="true">
-          <div className="bg-bag">
-            <span className="bg-inside" />
-            <svg className="bg-handle" viewBox="0 0 100 44">
-              <path d="M14 44C14 4 86 4 86 44" />
-            </svg>
-            <div className="bg-front">
-              <Mark />
-              <span className="bg-kicker">Category {String(index + 1).padStart(2, "0")}</span>
-              <span className="bg-name">{cat.name}</span>
-              <span className="bg-count">
-                {n} brand{n === 1 ? "" : "s"}
-              </span>
-            </div>
-          </div>
-        </div>
-        <Link href={`/c/${cat.slug}`} className="bg-stage-all">
-          Shop all {cat.name.toLowerCase()} <ArrowIcon className="size-4" />
-        </Link>
-      </div>
-    </div>,
-    document.body,
   );
 }
